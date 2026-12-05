@@ -1,0 +1,41 @@
+name: 💡 Предложение
+description: Идея новой функции или улучшения GameBoost
+title: "[Идея] "
+labels: ["предложение"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Спасибо, что помогаете сделать GameBoost лучше! Опишите идею — автор просматривает предложения и самые интересные добавляет в программу.
+  - type: dropdown
+    id: area
+    attributes:
+      label: Раздел программы
+      options:
+        - Игры
+        - Режимы
+        - Оверлей
+        - Моды
+        - Анализ ПК
+        - Кастомизация
+        - Заряд мышки и наушников
+        - Другое / новый раздел
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: Что добавить или изменить
+      description: Опишите своими словами, что должно появиться.
+    validations:
+      required: true
+  - type: textarea
+    id: why
+    attributes:
+      label: Зачем это нужно
+      description: Какую проблему решает или чем поможет в игре.
+  - type: input
+    id: device
+    attributes:
+      label: Ваше железо или игра (если важно)
+      placeholder: "например: мышь Razer Viper V3, игра Dota 2, Windows 11"

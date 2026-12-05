@@ -1,0 +1,13 @@
+# собранные файлы — выкладываются в Releases, а не в код
+*.exe
+dist/
+*.zip
+
+# старые резервные копии
+*.bak
+
+# служебное Windows / редакторов
+Thumbs.db
+desktop.ini
+.vs/
+*.user
