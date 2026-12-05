@@ -15,8 +15,8 @@ using System.Windows.Threading;
 [assembly: System.Reflection.AssemblyCompany("GameBoost")]
 [assembly: System.Reflection.AssemblyDescription("GameBoost — запуск игр с оптимизацией ПК")]
 [assembly: System.Reflection.AssemblyCopyright("© 2026 GameBoost")]
-[assembly: System.Reflection.AssemblyVersion("2.17.0.0")]
-[assembly: System.Reflection.AssemblyFileVersion("2.17.0.0")]
+[assembly: System.Reflection.AssemblyVersion("2.18.0.0")]
+[assembly: System.Reflection.AssemblyFileVersion("2.18.0.0")]
 
 namespace GameBoost
 {
@@ -47,6 +47,8 @@ namespace GameBoost
             if (args.Contains("--selftest")) return SelfTest();
             if (args.Contains("--hwtest")) return HwTest();
             if (args.Contains("--fpstest")) return FpsTest();
+            int fbi = Array.IndexOf(args, "--fpsbench");   // проверка точности FPS: окно DirectX 11 с эталонными кадрами
+            if (fbi >= 0 && fbi + 1 < args.Length) return FpsBench.Run(args[fbi + 1]);
             if (args.Contains("--fpsmath"))   // проверка расчёта FPS на искусственных кадрах, результат в fpsmath.log
             {
                 int fails; var log = Etw.SelfCheck(out fails);
@@ -117,7 +119,7 @@ namespace GameBoost
             {
                 if (sel >= 0 && sel + 1 < args.Length) mw.SelectByName(args[sel + 1]);
                 if (args.Contains("--perf")) mw.OpenPerf(args.Contains("--bottom"));
-                if (args.Contains("--overlay")) mw.OpenOverlay();
+                if (args.Contains("--overlay")) mw.OpenOverlay(args.Contains("--bottom"));
                 if (args.Contains("--modspage")) mw.OpenMods();
                 if (args.Contains("--analyze")) mw.OpenAnalyze();
                 if (args.Contains("--custom")) mw.OpenCustom(args.Contains("--bottom"));

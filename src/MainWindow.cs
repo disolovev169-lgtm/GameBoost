@@ -468,7 +468,11 @@ namespace GameBoost
             return sp;
         }
 
-        public void OpenOverlay() { NavOverlay.IsChecked = true; }
+        public void OpenOverlay(bool scrollEnd = false)
+        {
+            NavOverlay.IsChecked = true;
+            if (scrollEnd) W.Dispatcher.BeginInvoke(new Action(() => { var sv = FindScroll(overlayPage.Root); if (sv != null) sv.ScrollToEnd(); }), DispatcherPriority.ContextIdle);
+        }
         public void OpenMods() { NavMods.IsChecked = true; }
         public void OpenAnalyze() { NavAnalyze.IsChecked = true; }
         public void OpenCustom(bool scrollEnd = false)

@@ -25,8 +25,8 @@ using Microsoft.Win32;
 [assembly: AssemblyCompany("GameBoost")]
 [assembly: AssemblyCopyright("© 2026 GameBoost")]
 [assembly: AssemblyDescription("Установщик GameBoost")]
-[assembly: AssemblyVersion("2.17.0.0")]
-[assembly: AssemblyFileVersion("2.17.0.0")]
+[assembly: AssemblyVersion("2.18.0.0")]
+[assembly: AssemblyFileVersion("2.18.0.0")]
 
 namespace GameBoostSetup
 {
@@ -102,6 +102,10 @@ namespace GameBoostSetup
         /// Что нового: версия → список изменений.
         public static readonly KeyValuePair<Version, string[]>[] Changelog =
         {
+            new KeyValuePair<Version, string[]>(new Version(2, 18), new[] {
+                "«Оверлей» → «Проверка точности FPS»: GameBoost сам проверяет свой счётчик",
+                "Тестовое окно DirectX 11 выводит кадры с точно заданной частотой (60, 144, 30 FPS и 60 с фризами), а GameBoost сравнивает с тем, что насчитал",
+                "Таблица «на деле → GameBoost» для FPS, времени кадра и 1% low и итоговое расхождение в процентах; результат сохраняется" }),
             new KeyValuePair<Version, string[]>(new Version(2, 17), new[] {
                 "Оверлей: FPS считается точнее — по методу Fraps, цифры обновляются ровно раз в секунду и больше не скачут",
                 "FPS — точное среднее за последнюю секунду (без ошибки ±1–2 кадра), время кадра — настоящее, а не пересчитанное из FPS",

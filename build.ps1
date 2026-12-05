@@ -37,7 +37,7 @@ if (-not (Test-Path $ico)) {
 & "$fw\csc.exe" /nologo /target:winexe /codepage:65001 /optimize+ /out:"$here\GameBoost.exe" /win32icon:"$ico" /win32manifest:"$here\app.manifest" `
   /lib:"$fw\WPF" /r:PresentationFramework.dll /r:PresentationCore.dll /r:WindowsBase.dll /r:System.Xaml.dll `
   /r:System.Windows.Forms.dll /r:System.Drawing.dll /r:System.Core.dll /r:Microsoft.CSharp.dll /r:System.Management.dll /r:System.ServiceProcess.dll /r:System.Web.Extensions.dll /r:System.Security.dll /r:System.IO.Compression.dll /r:System.IO.Compression.FileSystem.dll `
-  "$here\src\Core.cs" "$here\src\Shared.cs" "$here\src\Cooler.cs" "$here\src\Profile.cs" "$here\src\Agent.cs" "$here\src\PerfPage.cs" "$here\src\Etw.cs" "$here\src\Telemetry.cs" "$here\src\Overlay.cs" "$here\src\OverlayPage.cs" "$here\src\Nexus.cs" "$here\src\ModInstall.cs" "$here\src\ModsPage.cs" "$here\src\Analyzer.cs" "$here\src\AnalyzePage.cs" "$here\src\Taskbar.cs" "$here\src\Hid.cs" "$here\src\Battery.cs" "$here\src\Headset.cs" "$here\src\CustomizePage.cs" "$here\src\Theme.cs" "$here\src\MainWindow.cs" "$here\src\Program.cs"
+  "$here\src\Core.cs" "$here\src\Shared.cs" "$here\src\Cooler.cs" "$here\src\Profile.cs" "$here\src\Agent.cs" "$here\src\PerfPage.cs" "$here\src\Etw.cs" "$here\src\Telemetry.cs" "$here\src\Overlay.cs" "$here\src\FpsBench.cs" "$here\src\OverlayPage.cs" "$here\src\Nexus.cs" "$here\src\ModInstall.cs" "$here\src\ModsPage.cs" "$here\src\Analyzer.cs" "$here\src\AnalyzePage.cs" "$here\src\Taskbar.cs" "$here\src\Hid.cs" "$here\src\Battery.cs" "$here\src\Headset.cs" "$here\src\CustomizePage.cs" "$here\src\Theme.cs" "$here\src\MainWindow.cs" "$here\src\Program.cs"
 if ($LASTEXITCODE -ne 0) { throw "Сборка не удалась" }
 "Собрано: $here\GameBoost.exe"
 

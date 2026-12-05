@@ -1,6 +1,7 @@
 ﻿// GameBoost — вкладка «Оверлей»: какие показатели показывать поверх игры и как.
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Linq;
 using System.Threading;
 using System.Windows;
@@ -162,6 +163,18 @@ namespace GameBoost
         </Grid>
       </Border>
 
+      <TextBlock Text='ПРОВЕРКА ТОЧНОСТИ FPS' Style='{StaticResource Section}' Margin='0,22,0,10'/>
+      <Border Style='{StaticResource Panel}'>
+        <StackPanel>
+          <DockPanel>
+            <Button x:Name='BtnBench' DockPanel.Dock='Right' Style='{StaticResource AccentSmallBtn}' Height='36' Padding='16,0' VerticalAlignment='Center'/>
+            <TextBlock x:Name='BenchInfo' Foreground='{StaticResource Muted}' FontSize='12.5' TextWrapping='Wrap' VerticalAlignment='Center' Margin='0,0,14,0'/>
+          </DockPanel>
+          <Grid x:Name='BenchTable' Margin='0,14,0,0' Visibility='Collapsed'/>
+          <TextBlock x:Name='BenchVerdict' FontWeight='SemiBold' FontSize='13.5' Margin='0,12,0,0' TextWrapping='Wrap' Visibility='Collapsed'/>
+        </StackPanel>
+      </Border>
+
       <TextBlock Foreground='{StaticResource Muted}' FontSize='12' Margin='0,14,0,0' TextWrapping='Wrap'
         Text='Оверлей — отдельное прозрачное окно поверх игры, в саму игру ничего не внедряется (безопасно для античитов). Виден в оконном режиме и в режиме «Полный экран без рамки». В эксклюзивном полноэкранном режиме некоторых игр может быть не виден. FPS считается как в Fraps — по моментам вывода кадров, цифры обновляются раз в секунду; для игр на DirectX 9, 10, 11 и 12.'/>
     </StackPanel>
@@ -236,11 +249,106 @@ namespace GameBoost
                     }));
                 }) { IsBackground = true }.Start();
             };
+            InitBench();
             var t = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromSeconds(2) };
             t.Tick += (s, e) => UpdateBanner();
             t.Start();
             UpdateBanner();
             Refresh();
+        }
+
+        // ---------- проверка точности FPS ----------
+        Button BtnBench; TextBlock BenchInfo, BenchVerdict; Grid BenchTable;
+        System.Diagnostics.Process bench; System.Windows.Threading.DispatcherTimer benchTimer; DateTime benchStart;
+        static string BenchFile { get { return System.IO.Path.Combine(Store.Dir, "fpsbench.result"); } }
+        const string BenchHint = "GameBoost откроет тестовое окно DirectX 11, которое выводит кадры с точно заданной частотой, и сравнит, сколько кадров было на самом деле, с тем, что насчитал счётчик. ";
+
+        void InitBench()
+        {
+            BtnBench = (Button)Root.FindName("BtnBench"); BenchInfo = (TextBlock)Root.FindName("BenchInfo");
+            BenchVerdict = (TextBlock)Root.FindName("BenchVerdict"); BenchTable = (Grid)Root.FindName("BenchTable");
+            BtnBench.Content = IconText("", "Проверить точность FPS");
+            BenchInfo.Text = BenchHint + "Займёт около " + FpsBench.TotalSeconds + " секунд.";
+            // результат прошлой проверки
+            try
+            {
+                if (System.IO.File.Exists(BenchFile))
+                {
+                    string ph, err; bool done; List<BenchResult> res;
+                    FpsBench.Parse(System.IO.File.ReadAllText(BenchFile), out ph, out res, out err, out done);
+                    if (done && res.Count > 0) { ShowBench(res); BenchInfo.Text = "Последняя проверка: " + System.IO.File.GetLastWriteTime(BenchFile).ToString("dd.MM.yyyy HH:mm") + ". Можно повторить, например, после обновления драйверов."; }
+                }
+            }
+            catch { }
+            BtnBench.Click += (s, e) => StartBench();
+        }
+
+        void StartBench()
+        {
+            if (bench != null) return;
+            if (!Agent.Connected) { toast("", "Сначала нажмите «Разрешить» вверху — без службы-помощника FPS не считается", true); return; }
+            try { System.IO.File.Delete(BenchFile); } catch { }
+            try { bench = System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(Shortcut.ExePath, "--fpsbench \"" + BenchFile + "\"") { UseShellExecute = false }); }
+            catch (Exception ex) { toast("", "Не удалось запустить проверку: " + ex.Message, true); return; }
+            benchStart = DateTime.Now;
+            BtnBench.IsEnabled = false; BenchTable.Visibility = BenchVerdict.Visibility = Visibility.Collapsed;
+            BenchInfo.Text = "Запускаю тестовое окно…";
+            benchTimer = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromMilliseconds(500) };
+            benchTimer.Tick += (s, e) => PollBench();
+            benchTimer.Start();
+        }
+
+        void PollBench()
+        {
+            string text = null;
+            try { if (System.IO.File.Exists(BenchFile)) using (var fs = new System.IO.FileStream(BenchFile, System.IO.FileMode.Open, System.IO.FileAccess.Read, System.IO.FileShare.ReadWrite | System.IO.FileShare.Delete)) using (var sr = new System.IO.StreamReader(fs)) text = sr.ReadToEnd(); } catch { }
+            string ph, err; bool done; List<BenchResult> res;
+            FpsBench.Parse(text, out ph, out res, out err, out done);
+            int left = Math.Max(0, FpsBench.TotalSeconds - (int)(DateTime.Now - benchStart).TotalSeconds);
+            if (ph != null) BenchInfo.Text = ph + " · осталось около " + left + " с. Не закрывайте тестовое окно.";
+            if (res.Count > 0) ShowBench(res);
+            bool exited = bench.HasExited;
+            if (!exited && !done && err == null) return;
+            benchTimer.Stop(); bench.Dispose(); bench = null; BtnBench.IsEnabled = true;
+            if (err != null) { BenchInfo.Text = "Проверка не прошла: " + err; toast("", "Проверка точности: " + err, true); return; }
+            if (!done) { BenchInfo.Text = "Проверку прервали (окно закрыли). Можно запустить снова."; return; }
+            BenchInfo.Text = "Готово · " + DateTime.Now.ToString("HH:mm") + ". " + BenchHint;
+            toast("", "Проверка точности FPS завершена", false);
+        }
+
+        void ShowBench(List<BenchResult> res)
+        {
+            var g = BenchTable; g.Children.Clear(); g.ColumnDefinitions.Clear(); g.RowDefinitions.Clear();
+            foreach (var w in new[] { 1.6, 1.3, 1.3, 1.3, 1.0 }) g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(w, GridUnitType.Star) });
+            Action<int, int, string, Brush, bool> cell = (row, col, text, brush, bold) =>
+            {
+                var tb = new TextBlock { Text = text, FontSize = 12.5, Margin = new Thickness(0, 5, 8, 5), TextWrapping = TextWrapping.Wrap,
+                    Foreground = brush ?? (Brush)R["Text"], FontWeight = bold ? FontWeights.SemiBold : FontWeights.Normal };
+                Grid.SetRow(tb, row); Grid.SetColumn(tb, col); g.Children.Add(tb);
+            };
+            g.RowDefinitions.Add(new RowDefinition());
+            var head = new[] { "Тест", "FPS: на деле → GameBoost", "Кадр, мс", "1% low", "Расхождение" };
+            for (int i = 0; i < head.Length; i++) cell(0, i, head[i], (Brush)R["Muted"], false);
+            var ci = CultureInfo.InvariantCulture;
+            for (int r = 0; r < res.Count; r++)
+            {
+                var x = res[r]; int row = r + 1;
+                g.RowDefinitions.Add(new RowDefinition());
+                cell(row, 0, x.Name, null, true);
+                cell(row, 1, x.TrueFps.ToString("0.0", ci) + " → " + x.GbFps.ToString("0.0", ci), null, false);
+                cell(row, 2, x.TrueFt.ToString("0.00", ci) + " → " + x.GbFt.ToString("0.00", ci), null, false);
+                cell(row, 3, x.TrueLow.ToString("0", ci) + " → " + x.GbLow.ToString("0", ci), null, false);
+                double wst = x.Worst;
+                cell(row, 4, (x.GbFps <= 0 ? "нет данных" : wst.ToString("0.0", ci) + "%"), new SolidColorBrush(x.GbFps <= 0 || wst > 5 ? OverlayView.Red : wst > 2 ? OverlayView.Yellow : OverlayView.Green), true);
+            }
+            g.Visibility = Visibility.Visible;
+            if (res.Count < FpsBench.Phases.Length) { BenchVerdict.Visibility = Visibility.Collapsed; return; }
+            double worst = res.Max(x => x.GbFps <= 0 ? 100 : x.Worst);
+            BenchVerdict.Text = worst <= 2 ? "✔ Точность отличная: расхождение со счётом настоящих кадров не больше " + worst.ToString("0.0", ci) + "%."
+                : worst <= 5 ? "Точность хорошая: расхождение до " + worst.ToString("0.0", ci) + "%. Обычно так бывает, если во время проверки компьютер был занят чем-то ещё."
+                : "Расхождение " + worst.ToString("0", ci) + "% — больше нормы. Закройте тяжёлые программы и повторите; если не поможет — напишите в «Ошибки» на GitHub.";
+            BenchVerdict.Foreground = new SolidColorBrush(worst <= 2 ? OverlayView.Green : worst <= 5 ? OverlayView.Yellow : OverlayView.Red);
+            BenchVerdict.Visibility = Visibility.Visible;
         }
 
         // ---------- фон предпросмотра: кадр из выбранной игры ----------
