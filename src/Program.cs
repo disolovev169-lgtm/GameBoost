@@ -15,8 +15,8 @@ using System.Windows.Threading;
 [assembly: System.Reflection.AssemblyCompany("GameBoost")]
 [assembly: System.Reflection.AssemblyDescription("GameBoost — запуск игр с оптимизацией ПК")]
 [assembly: System.Reflection.AssemblyCopyright("© 2026 GameBoost")]
-[assembly: System.Reflection.AssemblyVersion("2.16.0.0")]
-[assembly: System.Reflection.AssemblyFileVersion("2.16.0.0")]
+[assembly: System.Reflection.AssemblyVersion("2.17.0.0")]
+[assembly: System.Reflection.AssemblyFileVersion("2.17.0.0")]
 
 namespace GameBoost
 {
@@ -47,6 +47,12 @@ namespace GameBoost
             if (args.Contains("--selftest")) return SelfTest();
             if (args.Contains("--hwtest")) return HwTest();
             if (args.Contains("--fpstest")) return FpsTest();
+            if (args.Contains("--fpsmath"))   // проверка расчёта FPS на искусственных кадрах, результат в fpsmath.log
+            {
+                int fails; var log = Etw.SelfCheck(out fails);
+                File.WriteAllText(Path.Combine(Store.Dir, "fpsmath.log"), log, Encoding.UTF8);
+                return fails;
+            }
             if (args.Contains("--modtest")) return ModTest();
             if (args.Contains("--gamestest")) return GamesTest();
             if (args.Contains("--analyzetest")) return AnalyzeTest();

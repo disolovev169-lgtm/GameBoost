@@ -25,8 +25,8 @@ using Microsoft.Win32;
 [assembly: AssemblyCompany("GameBoost")]
 [assembly: AssemblyCopyright("© 2026 GameBoost")]
 [assembly: AssemblyDescription("Установщик GameBoost")]
-[assembly: AssemblyVersion("2.16.0.0")]
-[assembly: AssemblyFileVersion("2.16.0.0")]
+[assembly: AssemblyVersion("2.17.0.0")]
+[assembly: AssemblyFileVersion("2.17.0.0")]
 
 namespace GameBoostSetup
 {
@@ -102,6 +102,12 @@ namespace GameBoostSetup
         /// Что нового: версия → список изменений.
         public static readonly KeyValuePair<Version, string[]>[] Changelog =
         {
+            new KeyValuePair<Version, string[]>(new Version(2, 17), new[] {
+                "Оверлей: FPS считается точнее — по методу Fraps, цифры обновляются ровно раз в секунду и больше не скачут",
+                "FPS — точное среднее за последнюю секунду (без ошибки ±1–2 кадра), время кадра — настоящее, а не пересчитанное из FPS",
+                "1% low — по самым медленным кадрам за 10 секунд: точнее показывает фризы",
+                "Не считаются «пробные» кадры и второстепенные окна игры; добавлены игры на DirectX 9",
+                "Служба-помощник обновится — Windows один раз спросит разрешение" }),
             new KeyValuePair<Version, string[]>(new Version(2, 16), new[] {
                 "«Кастомизация»: теперь и заряд беспроводной мышки — отдельный значок у часов (квадратный; наушники — круглый)",
                 "Мыши с приёмником на чипе Compx: Redragon, ATK, VXE, VGN, Pulsar, Lamzu, Scyrox, Cougar и другие — без фирменной программы",
