@@ -1,4 +1,4 @@
-﻿// GameBoost — режимы производительности (Эко / Баланс / Игра / Свой) и их применение к железу.
+﻿// Gula Fast — режимы производительности (Эко / Баланс / Игра / Свой) и их применение к железу.
 using System;
 using System.Collections.Generic;
 using System.Globalization;
@@ -126,7 +126,7 @@ namespace GameBoost
         }
     }
 
-    /// Собственная схема питания «GameBoost» — остальные схемы Windows не трогаются.
+    /// Собственная схема питания «Gula Fast» — остальные схемы Windows не трогаются.
     static class PowerPlan
     {
         public const string Guid = "9d3a6b2e-6a7b-4c1f-9b5e-67616d65626f";
@@ -138,7 +138,7 @@ namespace GameBoost
             if (Boost.RunCmd("powercfg", "/list").ToLower().IndexOf(Guid) < 0)
             {
                 Boost.RunCmd("powercfg", "-duplicatescheme " + Balanced + " " + Guid);
-                Boost.RunCmd("powercfg", "-changename " + Guid + " \"GameBoost\" \"Режимы GameBoost\"");
+                Boost.RunCmd("powercfg", "-changename " + Guid + " \"Gula Fast\" \"Режимы Gula Fast\"");
             }
         }
 
@@ -155,7 +155,7 @@ namespace GameBoost
             Boost.RunCmd("powercfg", "/setactive " + Guid);
         }
 
-        /// Вернуть схему, которая была до GameBoost.
+        /// Вернуть схему, которая была до Gula Fast.
         public static string RestorePrevious()
         {
             string prev = File.Exists(PrevFile) ? File.ReadAllText(PrevFile).Trim() : Boost.Ultimate;
@@ -279,7 +279,7 @@ namespace GameBoost
             return string.Join("\n", log);
         }
 
-        /// Вернуть всё как было до GameBoost.
+        /// Вернуть всё как было до Gula Fast.
         public static string Defaults()
         {
             var log = new List<string>();

@@ -1,4 +1,4 @@
-﻿// GameBoost — счётчик FPS через ETW (событие Present провайдера Microsoft-Windows-DXGI).
+﻿// Gula Fast — счётчик FPS через ETW (событие Present провайдера Microsoft-Windows-DXGI).
 // Так же работают PresentMon и встроенные счётчики: в игру ничего не внедряется.
 // Требует прав администратора — работает внутри помощника (Agent).
 using System;
@@ -11,7 +11,7 @@ namespace GameBoost
 {
     static class Etw
     {
-        const string SessionName = "GameBoost-FPS";
+        const string SessionName = "GulaFast-FPS";
         static readonly Guid DxgiProvider = new Guid("CA11C036-0102-4A2D-A6AD-F03CFED5D3C9");
         static readonly Guid D3D9Provider = new Guid("783ACA0A-790E-4D7F-8451-AA850511C6B9");
         const ushort PresentStart = 42, PresentMpoStart = 55, D3D9PresentStart = 1;

@@ -1,7 +1,7 @@
-// GameBoost — проверка точности счётчика FPS (вкладка «Оверлей» → «Проверить точность FPS»).
-// Отдельный процесс «GameBoost.exe --fpsbench <файл>» открывает окно DirectX 11 и выводит кадры с точно заданным темпом,
-// сам запоминая момент каждого кадра (эталон). Параллельно спрашивает у службы-помощника, сколько насчитал GameBoost,
-// и сравнивает. Отдельный процесс — чтобы кадры окна GameBoost не смешивались с тестовыми.
+// Gula Fast — проверка точности счётчика FPS (вкладка «Оверлей» → «Проверить точность FPS»).
+// Отдельный процесс «GulaFast.exe --fpsbench <файл>» открывает окно DirectX 11 и выводит кадры с точно заданным темпом,
+// сам запоминая момент каждого кадра (эталон). Параллельно спрашивает у службы-помощника, сколько насчитал Gula Fast,
+// и сравнивает. Отдельный процесс — чтобы кадры окна Gula Fast не смешивались с тестовыми.
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
@@ -26,7 +26,7 @@ namespace GameBoost
         public double TrueFps, GbFps, TrueFt, GbFt, TrueLow, GbLow;
         static double Err(double t, double g) { return t > 0 ? Math.Abs(g - t) / t * 100 : 0; }
         public double ErrFps { get { return Err(TrueFps, GbFps); } }
-        // время кадра GameBoost показывает с одним знаком после запятой — округление (до 0,05 мс) ошибкой не считаем
+        // время кадра Gula Fast показывает с одним знаком после запятой — округление (до 0,05 мс) ошибкой не считаем
         public double ErrFt { get { return TrueFt > 0 ? Math.Max(0, Math.Abs(GbFt - TrueFt) - 0.05) / TrueFt * 100 : 0; } }
         public double ErrLow { get { return Err(TrueLow, GbLow); } }
         public double Worst { get { return Math.Max(ErrFps, Math.Max(ErrFt, ErrLow)); } }
@@ -74,7 +74,7 @@ namespace GameBoost
 
         static long To100ns(long qpc) { return (long)(qpc * (10000000.0 / Stopwatch.Frequency)); }
 
-        // ---------- процесс проверки ----------
+        // ---------- процесс проверки: на весь экран, лёгкая живая сцена в цветах программы ----------
         public static int Run(string outFile)
         {
             var log = new StringBuilder();
@@ -82,117 +82,107 @@ namespace GameBoost
             if (!Agent.TryQuiet()) { put("err|служба-помощник не подключена — нажмите «Разрешить» во вкладке «Оверлей»"); return 1; }
 
             WF.Application.EnableVisualStyles();
-            var form = new WF.Form { Text = "GameBoost — проверка точности FPS", Width = 820, Height = 520, StartPosition = WF.FormStartPosition.CenterScreen,
-                BackColor = System.Drawing.Color.FromArgb(13, 15, 20), FormBorderStyle = WF.FormBorderStyle.FixedSingle, MaximizeBox = false, TopMost = true };
-            var label = new WF.Label { Dock = WF.DockStyle.Top, Height = 64, ForeColor = System.Drawing.Color.White, BackColor = System.Drawing.Color.FromArgb(22, 26, 34),
-                Font = new System.Drawing.Font("Segoe UI", 13f), TextAlign = System.Drawing.ContentAlignment.MiddleCenter, Text = "Подготовка…" };
-            var canvas = new WF.Panel { Dock = WF.DockStyle.Fill };
-            form.Controls.Add(canvas); form.Controls.Add(label);
-            Action<string> say = s => { try { form.BeginInvoke(new Action(() => label.Text = s)); } catch { } };
-
+            var screen = new TestScreen("Проверка точности FPS", "Подготовка…", false);
             int rc = 0;
-            form.Shown += (s, e) => new Thread(() =>
+            screen.Shown += (s, e) => new Thread(() =>
             {
-                try { rc = Bench(canvas.Handle, canvas.ClientSize.Width, canvas.ClientSize.Height, put, say); }
+                try { rc = Bench(screen, put); }
                 catch (Exception ex) { put("err|" + ex.Message); rc = 1; }
-                try { form.BeginInvoke(new Action(form.Close)); } catch { }
+                try { screen.BeginInvoke(new Action(screen.Close)); } catch { }
             }) { IsBackground = true, Name = "bench" }.Start();
-            WF.Application.Run(form);
+            WF.Application.Run(screen);
             return rc;
         }
 
-        static int Bench(IntPtr hwnd, int w, int h, Action<string> put, Action<string> say)
+        static int Bench(TestScreen screen, Action<string> put)
         {
-            var desc = new SwapChainDesc { Width = (uint)w, Height = (uint)h, Format = 28 /* R8G8B8A8_UNORM */, SampleCount = 1, Usage = 0x20 /* RENDER_TARGET_OUTPUT */,
-                BufferCount = 1, Window = hwnd, Windowed = 1, SwapEffect = 0 /* DISCARD */ };
-            IntPtr sc, dev, ctx; int lvl;
-            int hr = D3D11CreateDeviceAndSwapChain(IntPtr.Zero, 1 /* HARDWARE */, IntPtr.Zero, 0, IntPtr.Zero, 0, 7, ref desc, out sc, out dev, out lvl, out ctx);
-            if (hr < 0) hr = D3D11CreateDeviceAndSwapChain(IntPtr.Zero, 5 /* WARP */, IntPtr.Zero, 0, IntPtr.Zero, 0, 7, ref desc, out sc, out dev, out lvl, out ctx);
-            if (hr < 0) { put("err|не удалось создать окно DirectX 11 (0x" + hr.ToString("X8") + ")"); return 1; }
-            IntPtr tex = IntPtr.Zero, rtv = IntPtr.Zero;
-            var iidTex = new Guid("6f15aaf2-d208-4e89-9ab4-489535d34f9c");   // ID3D11Texture2D
-            if (Fn<GetBufferFn>(sc, 9)(sc, 0, ref iidTex, out tex) < 0 || Fn<CreateRtvFn>(dev, 9)(dev, tex, IntPtr.Zero, out rtv) < 0) rtv = IntPtr.Zero;
-            var present = Fn<PresentFn>(sc, 8);
-            var clear = rtv != IntPtr.Zero ? Fn<ClearRtvFn>(ctx, 50) : null;
-
+            IntPtr hwnd = IntPtr.Zero; int w = 0, h = 0;
+            screen.Invoke(new Action(() => { hwnd = screen.Canvas.Handle; w = screen.Canvas.ClientSize.Width; h = screen.Canvas.ClientSize.Height; }));
+            // сцена лёгкая, но на весь экран: буфер не больше 1920×1080 (Windows растянет)
+            double k = Math.Min(1, Math.Min(1920.0 / w, 1080.0 / h)); int bw = (int)(w * k), bh = (int)(h * k);
             int pid = Process.GetCurrentProcess().Id;
-            timeBeginPeriod(1);
-            try
+            var acc = TestScreen.Hex(Theme.P.Accent);
+            using (var scene = new D3DScene(hwnd, bw, bh, true, Scenes.Light))
             {
-                // разогрев: первые кадры нового окна DirectX выводятся медленнее — до замеров (пауза потом сотрёт их из счётчика)
-                say("Подготовка…");
-                for (int i = 0; i < 90; i++) { if (clear != null) clear(ctx, rtv, new[] { 0.05f, 0.05f, 0.08f, 1f }); present(sc, 0, 0); Thread.Sleep(10); }
-                for (int pi = 0; pi < Phases.Length; pi++)
+                timeBeginPeriod(1);
+                try
                 {
-                    var ph = Phases[pi];
-                    say("Часть " + (pi + 1) + " из " + Phases.Length + ": " + ph.Name + "\nНе закрывайте и не сворачивайте окно");
-                    put("phase|" + (pi + 1) + "|" + Phases.Length + "|" + ph.Name);
-
-                    // пауза: старые кадры забываются, части не смешиваются
-                    var pauseEnd = Stopwatch.GetTimestamp() + (long)(PauseSec * Stopwatch.Frequency);
-                    while (Stopwatch.GetTimestamp() < pauseEnd) { Agent.Send("FPS|" + pid); Thread.Sleep(250); }
-
-                    var truth = new List<long>();
-                    var readings = new List<KeyValuePair<long, double[]>>();
-                    bool stop = false;
-                    var sampler = new Thread(() =>
+                    var clock = Stopwatch.StartNew();
+                    // разогрев: первые кадры нового окна DirectX выводятся медленнее — до замеров (пауза потом сотрёт их из счётчика)
+                    for (int i = 0; i < 90; i++) { scene.Draw((float)clock.Elapsed.TotalSeconds); scene.Present(); Thread.Sleep(10); }
+                    for (int pi = 0; pi < Phases.Length && !screen.Stopped; pi++)
                     {
-                        while (!stop)
-                        {
-                            var r = Agent.Send("FPS|" + pid);
-                            var a = (r ?? "").Split(';'); double f, l, t;
-                            if (a.Length >= 3 && double.TryParse(a[0], NumberStyles.Float, CultureInfo.InvariantCulture, out f) &&
-                                double.TryParse(a[1], NumberStyles.Float, CultureInfo.InvariantCulture, out l) && double.TryParse(a[2], NumberStyles.Float, CultureInfo.InvariantCulture, out t))
-                                lock (readings) readings.Add(new KeyValuePair<long, double[]>(To100ns(Stopwatch.GetTimestamp()), new[] { f, l, t }));
-                            Thread.Sleep(250);
-                        }
-                    }) { IsBackground = true };
-                    sampler.Start();
+                        var ph = Phases[pi];
+                        screen.Subtitle("Часть " + (pi + 1) + " из " + Phases.Length + ": " + ph.Name);
+                        screen.Line("Задано", ph.Target + " FPS" + (ph.Stutter ? " + фризы" : ""));
+                        screen.Line("Gula Fast насчитал", "…", acc);
+                        screen.Line("1% low", "…");
+                        put("phase|" + (pi + 1) + "|" + Phases.Length + "|" + ph.Name);
 
-                    // кадры по точному расписанию: короткими снами по 1 мс до 3 мс до срока, остаток — точным ожиданием
-                    // (длинный сон Windows может «проспать» на несколько мс — тогда эталонный кадр сам вышел бы неровным)
-                    Thread.CurrentThread.Priority = ThreadPriority.Highest;
-                    double interval = Stopwatch.Frequency / ph.Target;
-                    long start = Stopwatch.GetTimestamp(), end = start + (long)(ph.Seconds * (double)Stopwatch.Frequency);
-                    double due = start; int frame = 0;
-                    var color = ph.Stutter ? new[] { 0.55f, 0.25f, 0.05f, 1f } : ph.Target >= 100 ? new[] { 0.05f, 0.25f, 0.55f, 1f } : new[] { 0.05f, 0.40f, 0.20f, 1f };
-                    while (true)
-                    {
-                        long now = Stopwatch.GetTimestamp();
-                        if (now >= end) break;
-                        double left = (due - now) * 1000.0 / Stopwatch.Frequency;
-                        if (left > 3) { Thread.Sleep(1); continue; }
-                        while (Stopwatch.GetTimestamp() < due) Thread.SpinWait(50);
-                        if (clear != null)
+                        // пауза: старые кадры забываются, части не смешиваются (сцена стоит)
+                        var pauseEnd = Stopwatch.GetTimestamp() + (long)(PauseSec * Stopwatch.Frequency);
+                        while (Stopwatch.GetTimestamp() < pauseEnd && !screen.Stopped) { Agent.Send("FPS|" + pid); Thread.Sleep(250); }
+
+                        var truth = new List<long>();
+                        var readings = new List<KeyValuePair<long, double[]>>();
+                        bool stop = false;
+                        var sampler = new Thread(() =>
                         {
-                            float k = 0.6f + 0.4f * (float)Math.Abs(Math.Sin(frame * 0.05));   // плавное мерцание — видно, что кадры идут
-                            clear(ctx, rtv, new[] { color[0] * k, color[1] * k, color[2] * k, 1f });
+                            while (!stop)
+                            {
+                                var r = Agent.Send("FPS|" + pid);
+                                var a = (r ?? "").Split(';'); double f, l, t;
+                                if (a.Length >= 3 && double.TryParse(a[0], NumberStyles.Float, CultureInfo.InvariantCulture, out f) &&
+                                    double.TryParse(a[1], NumberStyles.Float, CultureInfo.InvariantCulture, out l) && double.TryParse(a[2], NumberStyles.Float, CultureInfo.InvariantCulture, out t))
+                                {
+                                    lock (readings) readings.Add(new KeyValuePair<long, double[]>(To100ns(Stopwatch.GetTimestamp()), new[] { f, l, t }));
+                                    screen.Line("Gula Fast насчитал", Math.Round(f) + " FPS", acc);
+                                    screen.Line("1% low", Math.Round(l).ToString());
+                                }
+                                Thread.Sleep(250);
+                            }
+                        }) { IsBackground = true };
+                        sampler.Start();
+
+                        // кадры по точному расписанию: кадр рисуется заранее, потом ждём срок (короткими снами до 3 мс, остаток — точно)
+                        Thread.CurrentThread.Priority = ThreadPriority.Highest;
+                        double interval = Stopwatch.Frequency / ph.Target;
+                        long start = Stopwatch.GetTimestamp(), end = start + (long)(ph.Seconds * (double)Stopwatch.Frequency);
+                        double due = start; int frame = 0;
+                        scene.Draw((float)clock.Elapsed.TotalSeconds);
+                        while (!screen.Stopped)
+                        {
+                            long now = Stopwatch.GetTimestamp();
+                            if (now >= end) break;
+                            double left = (due - now) * 1000.0 / Stopwatch.Frequency;
+                            if (left > 3) { Thread.Sleep(1); continue; }
+                            while (Stopwatch.GetTimestamp() < due) Thread.SpinWait(50);
+                            truth.Add(To100ns(Stopwatch.GetTimestamp()));
+                            scene.Present();
+                            frame++;
+                            due += interval;
+                            if (ph.Stutter && frame % 100 == 0) due += Stopwatch.Frequency * 0.050 - interval;   // каждый 100-й кадр — фриз 50 мс
+                            if (Stopwatch.GetTimestamp() - due > Stopwatch.Frequency / 10) due = Stopwatch.GetTimestamp();   // система задержала поток — не догоняем рывком
+                            scene.Draw((float)clock.Elapsed.TotalSeconds);   // следующий кадр — сразу, пока ждём его срок
+                            if (frame % 30 == 0) screen.Line("Выведено кадров", frame.ToString());
                         }
-                        truth.Add(To100ns(Stopwatch.GetTimestamp()));
-                        present(sc, 0, 0);
-                        frame++;
-                        due += interval;
-                        if (ph.Stutter && frame % 100 == 0) due += Stopwatch.Frequency * 0.050 - interval;   // каждый 100-й кадр — фриз 50 мс
-                        if (Stopwatch.GetTimestamp() - due > Stopwatch.Frequency / 10) due = Stopwatch.GetTimestamp();   // система задержала поток — не догоняем рывком
+                        Thread.Sleep(1600);   // события Windows приходят с задержкой до 1 с — дать службе дочитать последние кадры
+                        stop = true; sampler.Join(1000);
+                        if (screen.Stopped) break;
+
+                        var res = Compare(ph, truth.ToArray(), readings);
+                        put(string.Format(CultureInfo.InvariantCulture, "res|{0}|{1}|{2:0.00}|{3:0.00}|{4:0.000}|{5:0.000}|{6:0.00}|{7:0.00}",
+                            ph.Name, ph.Target, res.TrueFps, res.GbFps, res.TrueFt, res.GbFt, res.TrueLow, res.GbLow));
                     }
-                    Thread.Sleep(1600);   // события Windows приходят с задержкой до 1 с — дать службе дочитать последние кадры
-                    stop = true; sampler.Join(1000);
-
-                    var res = Compare(ph, truth.ToArray(), readings);
-                    put(string.Format(CultureInfo.InvariantCulture, "res|{0}|{1}|{2:0.00}|{3:0.00}|{4:0.000}|{5:0.000}|{6:0.00}|{7:0.00}",
-                        ph.Name, ph.Target, res.TrueFps, res.GbFps, res.TrueFt, res.GbFt, res.TrueLow, res.GbLow));
+                    if (screen.Stopped) { put("err|проверку остановили (Esc)"); return 1; }
+                    put("done");
+                    return 0;
                 }
-                put("done");
-                return 0;
-            }
-            finally
-            {
-                timeEndPeriod(1);
-                Release(rtv); Release(tex); Release(ctx); Release(sc); Release(dev);
+                finally { timeEndPeriod(1); }
             }
         }
 
-        /// Сравнение за последние 5 секунд части: среднее показаний GameBoost против точного значения по эталонным кадрам.
+        /// Сравнение за последние 5 секунд части: среднее показаний Gula Fast против точного значения по эталонным кадрам.
         static BenchResult Compare(BenchPhase ph, long[] t, List<KeyValuePair<long, double[]>> readings)
         {
             var r = new BenchResult { Name = ph.Name, Target = ph.Target };

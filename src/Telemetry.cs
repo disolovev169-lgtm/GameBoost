@@ -1,4 +1,4 @@
-﻿// GameBoost — лёгкий сбор показателей для оверлея (без запуска внешних программ во время игры).
+﻿// Gula Fast — лёгкий сбор показателей для оверлея (без запуска внешних программ во время игры).
 using System;
 using System.Collections.Generic;
 using System.Management;

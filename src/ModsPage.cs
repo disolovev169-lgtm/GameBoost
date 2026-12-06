@@ -1,4 +1,4 @@
-﻿// GameBoost — вкладка «Моды»: каталог Nexus Mods для выбранной игры, установка, включение/выключение, удаление.
+﻿// Gula Fast — вкладка «Моды»: каталог Nexus Mods для выбранной игры, установка, включение/выключение, удаление.
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
@@ -191,7 +191,7 @@ namespace GameBoost
             {
                 bool on = !Mods.NxmIsOurs;
                 Mods.RegisterNxm(on); UpdateAccount();
-                toast(on ? "" : "", on ? "Кнопка «Mod Manager Download» на Nexus теперь открывает GameBoost" : "Ссылки Nexus больше не открываются в GameBoost", false);
+                toast(on ? "" : "", on ? "Кнопка «Mod Manager Download» на Nexus теперь открывает Gula Fast" : "Ссылки Nexus больше не открываются в Gula Fast", false);
             };
             BtnMore.Click += (s, e) => { offset += 24; Load(true); };
             BtnFolder.Click += (s, e) => { var r = Mods.GameRoot(game); if (r != null) Open(r); };
@@ -258,12 +258,12 @@ namespace GameBoost
             else
             {
                 AccTitle.Text = "Nexus: " + user.Name + (user.Premium ? " · Premium" : " · бесплатный аккаунт");
-                AccSub.Text = user.Premium ? "Premium: GameBoost скачивает и ставит моды сам, в один клик." : "Бесплатный аккаунт: кнопка «Установить» откроет страницу мода, там нажмите «Mod Manager Download» — дальше GameBoost всё сделает сам.";
+                AccSub.Text = user.Premium ? "Premium: Gula Fast скачивает и ставит моды сам, в один клик." : "Бесплатный аккаунт: кнопка «Установить» откроет страницу мода, там нажмите «Mod Manager Download» — дальше Gula Fast всё сделает сам.";
                 BtnKey.Content = "Изменить ключ";
             }
             NxmSw.IsChecked = Mods.NxmIsOurs;
             var other = Mods.NxmHandler;
-            NxmText.Text = "Открывать ссылки «Mod Manager Download» с сайта Nexus в GameBoost" +
+            NxmText.Text = "Открывать ссылки «Mod Manager Download» с сайта Nexus в Gula Fast" +
                 (!Mods.NxmIsOurs && !string.IsNullOrEmpty(other) ? "  (сейчас их открывает другая программа — например, Vortex)" : "");
         }
 
@@ -508,7 +508,7 @@ namespace GameBoost
             if (!Mods.NxmIsOurs) Mods.RegisterNxm(true);
             UpdateAccount();
             Open(Nexus.ModUrl(nx.Domain, m.ModId, true));
-            toast("", "Открыл страницу мода: у нужного файла нажмите «Mod Manager Download» — GameBoost скачает и установит сам", false);
+            toast("", "Открыл страницу мода: у нужного файла нажмите «Mod Manager Download» — Gula Fast скачает и установит сам", false);
         }
 
         void HandleNxm(string url)
@@ -518,7 +518,7 @@ namespace GameBoost
             // найти игру библиотеки, связанную с этим доменом Nexus
             var games = Store.LoadGames();
             var g = games.FirstOrDefault(x => { var n = Mods.Linked(x); return n != null && n.Domain == l.Domain; });
-            if (g == null) { toast("", "Игра «" + l.Domain + "» не найдена в GameBoost. Добавьте игру и откройте её во вкладке «Моды».", true); return; }
+            if (g == null) { toast("", "Игра «" + l.Domain + "» не найдена в Gula Fast. Добавьте игру и откройте её во вкладке «Моды».", true); return; }
             var ng = Mods.Linked(g);
             if (game == null || game.Name != g.Name) { var mw = OnSelectGame; if (mw != null) mw(g); }
             new Thread(() =>
@@ -660,7 +660,7 @@ namespace GameBoost
         {
             TextBox box; PasswordBox pass;
             var w = Dialog("API-ключ Nexus Mods",
-                "Ключ нужен, чтобы GameBoost мог скачивать моды с вашего аккаунта. Возьмите его на nexusmods.com → Мой аккаунт → вкладка «API Keys» → «Personal API Key», скопируйте и вставьте сюда. " +
+                "Ключ нужен, чтобы Gula Fast мог скачивать моды с вашего аккаунта. Возьмите его на nexusmods.com → Мой аккаунт → вкладка «API Keys» → «Personal API Key», скопируйте и вставьте сюда. " +
                 "Ключ хранится только на этом компьютере в зашифрованном виде. Оставьте поле пустым, чтобы удалить ключ.",
                 out box, out pass, true, "Сохранить");
             if (w.ShowDialog() != true) return;

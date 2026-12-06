@@ -1,4 +1,4 @@
-// GameBoost — доступ к HID-устройствам (приёмники мышек и гарнитур) через hid.dll: перечисление, чтение и запись отчётов с тайм-аутом.
+// Gula Fast — доступ к HID-устройствам (приёмники мышек и гарнитур) через hid.dll: перечисление, чтение и запись отчётов с тайм-аутом.
 using System;
 using System.Collections.Generic;
 using System.Runtime.InteropServices;

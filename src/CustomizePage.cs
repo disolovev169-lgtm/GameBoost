@@ -1,4 +1,4 @@
-﻿// GameBoost — вкладка «Кастомизация»: внешний вид панели задач Windows.
+﻿// Gula Fast — вкладка «Кастомизация»: внешний вид панели задач Windows.
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -93,13 +93,13 @@ namespace GameBoost
         <StackPanel>
           <TextBlock x:Name='HeadsetStatus' FontSize='13' TextWrapping='Wrap'/>
           <TextBlock Foreground='{StaticResource Muted}' FontSize='12' TextWrapping='Wrap' Margin='0,8,0,0'
-            Text='У часов появляется значок с процентом: круглый — наушники, квадратный — мышь. Зелёный — больше половины, жёлтый — меньше, красный — 20% и меньше (придёт напоминание), синий — заряжается, серый — мышь уснула и показан последний заряд. Работает и при закрытом GameBoost, запускается вместе с Windows.'/>
+            Text='У часов появляется значок с процентом: круглый — наушники, квадратный — мышь. Зелёный — больше половины, жёлтый — меньше, красный — 20% и меньше (придёт напоминание), синий — заряжается, серый — мышь уснула и показан последний заряд. Работает и при закрытом Gula Fast, запускается вместе с Windows.'/>
           <TextBlock Foreground='{StaticResource Muted}' FontSize='12' TextWrapping='Wrap' Margin='0,6,0,0'
             Text='Понимает: любые Bluetooth-наушники и мыши, которые сообщают заряд Windows; мыши с приёмником на чипе Compx (Redragon, ATK, VXE, VGN, Pulsar, Lamzu, Scyrox, Cougar и др.); Logitech (Unifying, Bolt, Lightspeed, гарнитуры G). Фирменные программы Razer, SteelSeries, Corsair и HyperX пока не поддерживаются. Если программа производителя мыши открыта, она может мешать — закройте её.'/>
           <TextBlock Foreground='{StaticResource Muted}' FontSize='12' TextWrapping='Wrap' Margin='0,6,0,0'>
             <Run Text='Windows 11 прячет новые значки под стрелку ^. Чтобы значок был всегда виден:'/>
             <Hyperlink x:Name='HeadsetPin' Foreground='{StaticResource Accent}' TextDecorations='None'><Run Text='открыть настройки значков'/></Hyperlink>
-            <Run Text='→ «Другие значки панели задач» → включить GameBoost.'/>
+            <Run Text='→ «Другие значки панели задач» → включить Gula Fast.'/>
           </TextBlock>
         </StackPanel>
       </Border>
@@ -196,7 +196,7 @@ namespace GameBoost
                     {
                         if (loading || edge == Taskbar.Edge) return;
                         if (MessageBox.Show(W, "Перенести панель задач: " + name.ToLower() + "?\n\nПроводник перезапустится на пару секунд — открытые папки закроются, программы продолжат работать.",
-                            "GameBoost", MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes) { Refresh(); return; }
+                            "Gula Fast", MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes) { Refresh(); return; }
                         Run(() => Taskbar.SetEdge(edge), "Панель задач: " + name.ToLower(), "✔ Кастомизация: панель задач — " + name.ToLower());
                     };
                     pos.Children.Add(rb); rbs.Add(rb);
@@ -353,7 +353,7 @@ namespace GameBoost
             Action paint = () =>
             {
                 bool on = sw.IsChecked == true;
-                card.BorderBrush = on ? new SolidColorBrush(Color.FromArgb(0x70, 0x3D, 0xDC, 0x84)) : (Brush)R["Stroke"];
+                card.BorderBrush = on ? new SolidColorBrush(Theme.AccentA(0x70)) : (Brush)R["Stroke"];
                 ic.Background = on ? (Brush)R["AccentSoft"] : (Brush)R["Surface2"];
                 g.Foreground = on ? (Brush)R["Accent"] : (Brush)R["Muted"];
             };

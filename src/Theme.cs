@@ -1,10 +1,67 @@
-﻿namespace GameBoost
+﻿using System;
+using System.Collections.Generic;
+using System.Linq;
+
+namespace GameBoost
 {
     static class Theme
     {
+        // ---------- темы оформления (выбираются в «Настройках»; применяются перезапуском окна) ----------
+        public class Pal
+        {
+            public string Id, Name, Bg, Surface, Surface2, Hover, Stroke, Stroke2, Text, Muted, Accent, OnAccent, G1, G2;
+            public bool Light;
+        }
+        public static readonly Pal[] Palettes =
+        {
+            new Pal { Id = "green", Name = "Классическая", Bg = "#0D0F14", Surface = "#141720", Surface2 = "#1B1F2A", Hover = "#222735", Stroke = "#252A36", Stroke2 = "#343A4A",
+                      Text = "#ECEEF3", Muted = "#8A91A3", Accent = "#3DDC84", OnAccent = "#05200F", G1 = "#4BEA85", G2 = "#1EC9B0" },
+            new Pal { Id = "redblack", Name = "Чёрно-красная", Bg = "#0B0B0D", Surface = "#141416", Surface2 = "#1C1C20", Hover = "#26262B", Stroke = "#2A2A30", Stroke2 = "#3A3A42",
+                      Text = "#F1F1F3", Muted = "#9A9AA3", Accent = "#FF3B47", OnAccent = "#FFFFFF", G1 = "#FF5A5F", G2 = "#B3122E" },
+            new Pal { Id = "yellowwhite", Name = "Жёлто-белая", Light = true, Bg = "#F4F3EE", Surface = "#FFFFFF", Surface2 = "#ECEBE4", Hover = "#E3E2DA", Stroke = "#DAD8CE", Stroke2 = "#C6C3B6",
+                      Text = "#17181C", Muted = "#666A74", Accent = "#D99A00", OnAccent = "#1A1400", G1 = "#FFC83D", G2 = "#F59E0B" },
+            new Pal { Id = "yellowblack", Name = "Жёлто-чёрная", Bg = "#0C0C0A", Surface = "#151511", Surface2 = "#1D1D18", Hover = "#27271F", Stroke = "#2B2B23", Stroke2 = "#3B3B30",
+                      Text = "#F4F2EA", Muted = "#A09D8E", Accent = "#FFD23F", OnAccent = "#1A1400", G1 = "#FFE066", G2 = "#FFB300" },
+            new Pal { Id = "bluepurple", Name = "Сине-фиолетовая", Bg = "#0C0D1A", Surface = "#131428", Surface2 = "#1A1C36", Hover = "#232545", Stroke = "#26294A", Stroke2 = "#363A63",
+                      Text = "#EEEFFC", Muted = "#9096C0", Accent = "#8B7BFF", OnAccent = "#FFFFFF", G1 = "#3B82F6", G2 = "#8B5CF6" },
+        };
+
+        /// Текущая тема (из настроек).
+        public static Pal P
+        {
+            get { var id = AppSettings.Get("theme", "green"); return Palettes.FirstOrDefault(x => x.Id == id) ?? Palettes[0]; }
+        }
+
+        static System.Windows.Media.Color C(string hex) { return (System.Windows.Media.Color)System.Windows.Media.ColorConverter.ConvertFromString(hex); }
+        public static System.Windows.Media.Color AccentColor { get { return C(P.Accent); } }
+        /// Цвет акцента с прозрачностью (рамки выбранных карточек и т.п.).
+        public static System.Windows.Media.Color AccentA(byte a) { var c = AccentColor; c.A = a; return c; }
+
+        /// Подставить цвета темы в разметку: стили и места, где цвета записаны прямо в разметке окна.
+        public static string Fix(string xaml)
+        {
+            var g = Palettes[0]; var p = P;
+            if (p == g) return xaml;
+            return xaml.Replace("#203DDC84", "#20" + p.Accent.Substring(1)).Replace("#3DDC84", p.Accent).Replace("#0D0F14", p.Bg);
+        }
+
+        public static string Styles
+        {
+            get
+            {
+                var p = P; var s = BaseStyles;
+                Func<string, string, string> set = (key, col) => System.Text.RegularExpressions.Regex.Replace(s, "(x:Key='" + key + "' Color=')#[0-9A-Fa-f]+'", "${1}" + col + "'");
+                s = set("Bg", p.Bg); s = set("Surface", p.Surface); s = set("Surface2", p.Surface2); s = set("Hover", p.Hover); s = set("Stroke", p.Stroke); s = set("Stroke2", p.Stroke2);
+                s = set("Text", p.Text); s = set("Muted", p.Muted); s = set("Accent", p.Accent); s = set("AccentSoft", "#" + (p.Light ? "33" : "1A") + p.Accent.Substring(1)); s = set("OnAccent", p.OnAccent);
+                s = s.Replace("<GradientStop Color='#4BEA85' Offset='0'/><GradientStop Color='#1EC9B0' Offset='1'/>", "<GradientStop Color='" + p.G1 + "' Offset='0'/><GradientStop Color='" + p.G2 + "' Offset='1'/>");
+                if (p.Light) s = s.Replace("#26FFFFFF", "#14000000").Replace("#22FFFFFF", "#18000000");   // подсветка при наведении на светлом фоне
+                return s;
+            }
+        }
+
         public const string NS = "xmlns='http://schemas.microsoft.com/winfx/2006/xaml/presentation' xmlns:x='http://schemas.microsoft.com/winfx/2006/xaml'";
 
-        public static readonly string Styles = @"
+        const string BaseStyles = @"
 <ResourceDictionary " + NS + @">
   <SolidColorBrush x:Key='Bg' Color='#0D0F14'/>
   <SolidColorBrush x:Key='Surface' Color='#141720'/>
@@ -360,5 +417,31 @@
     </Setter.Value></Setter>
   </Style>
 </ResourceDictionary>";
+    }
+
+    /// Настройки оформления и звука: файл settings.cfg в папке данных (читают и программа, и установщик).
+    static class AppSettings
+    {
+        static string FileP
+        {
+            get
+            {
+                var dir = Environment.GetEnvironmentVariable("GAMEBOOST_DATA") ?? System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "GulaFast");
+                return System.IO.Path.Combine(dir, "settings.cfg");
+            }
+        }
+        static Dictionary<string, string> Load()
+        {
+            var d = new Dictionary<string, string>();
+            try { foreach (var l in System.IO.File.ReadAllLines(FileP, System.Text.Encoding.UTF8)) { var i = l.IndexOf('='); if (i > 0) d[l.Substring(0, i).Trim()] = l.Substring(i + 1).Trim(); } } catch { }
+            return d;
+        }
+        public static string Get(string key, string def) { string v; return Load().TryGetValue(key, out v) ? v : def; }
+        public static int GetInt(string key, int def) { int v; return int.TryParse(Get(key, ""), out v) ? v : def; }
+        public static void Set(string key, string val)
+        {
+            var d = Load(); d[key] = val;
+            try { System.IO.Directory.CreateDirectory(System.IO.Path.GetDirectoryName(FileP)); System.IO.File.WriteAllLines(FileP, d.Select(x => x.Key + "=" + x.Value).ToArray(), System.Text.Encoding.UTF8); } catch { }
+        }
     }
 }

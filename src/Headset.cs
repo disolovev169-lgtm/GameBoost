@@ -1,6 +1,6 @@
-// GameBoost — значки заряда мышки и наушников на панели задач (вкладка «Кастомизация»).
-// Индикатор — отдельный маленький процесс «GameBoost.exe --headset» со значками в области уведомлений (у часов):
-// отдельный значок для наушников и для мышки. Запускается вместе с Windows (HKCU\...\Run), работает и при закрытом окне GameBoost.
+// Gula Fast — значки заряда мышки и наушников на панели задач (вкладка «Кастомизация»).
+// Индикатор — отдельный маленький процесс «GulaFast.exe --headset» со значками в области уведомлений (у часов):
+// отдельный значок для наушников и для мышки. Запускается вместе с Windows (HKCU\...\Run), работает и при закрытом окне Gula Fast.
 // Откуда берётся заряд — см. Battery.cs. Права администратора не нужны.
 using System;
 using System.Collections.Generic;
@@ -55,8 +55,8 @@ namespace GameBoost
 
         // ---------- включение: автозапуск вместе с Windows + сам процесс-индикатор ----------
         const string RunKey = @"Software\Microsoft\Windows\CurrentVersion\Run";
-        public const string RunName = "GameBoost Headset";   // со словом «GameBoost» — «Анализ» не предлагает её отключить
-        const string MutexName = "GameBoost_headset", QuitName = "GameBoost_headset_quit", PokeName = "GameBoost_headset_refresh";
+        public const string RunName = "GulaFast Headset";   // со словом «Gula Fast» — «Анализ» не предлагает её отключить
+        const string MutexName = "GulaFast_headset", QuitName = "GulaFast_headset_quit", PokeName = "GulaFast_headset_refresh";
 
         public static bool Enabled
         {
@@ -198,7 +198,7 @@ namespace GameBoost
                 };
 
                 menu.Items.Add("Обновить", null, (s, e) => update());
-                menu.Items.Add("Открыть GameBoost", null, (s, e) =>
+                menu.Items.Add("Открыть Gula Fast", null, (s, e) =>
                 {
                     try { System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(Shortcut.ExePath) { UseShellExecute = false }); } catch { }
                 });
@@ -227,7 +227,7 @@ namespace GameBoost
         }
 
         /// Windows 11 прячет новые значки под стрелку ^ — тогда заряда не видно. Пользователь сам включил индикатор,
-        /// поэтому показываем наши значки на панели («Параметры» → «Другие значки панели задач» → GameBoost — вкл.).
+        /// поэтому показываем наши значки на панели («Параметры» → «Другие значки панели задач» → Gula Fast — вкл.).
         /// Если пользователь потом сам спрятал значок (IsPromoted = 0), его выбор не трогаем.
         static void PromoteIcons()
         {
@@ -248,43 +248,85 @@ namespace GameBoost
             catch { }
         }
 
-        /// Значок с числом процентов. Наушники — круг, мышь — скруглённый квадрат.
-        /// Цвет: зелёный > 50%, жёлтый > 20%, красный ≤ 20%, синий — заряжается, серый — мышь уснула (последнее значение).
+        /// Значок: нарисованная мышь (или наушники) и рядом вертикальная батарейка, заполненная по заряду.
+        /// Цвет заполнения: зелёный > 50%, жёлтый > 20%, красный ≤ 20%, синий — заряжается, серый — мышь уснула. Процент — в подсказке.
         static Icon Draw(int pct, DevKind kind, bool charging, bool stale)
         {
-            int s = WF.SystemInformation.SmallIconSize.Width;   // 16 при 100%, 24 при 150% масштаба и т.д.
+            int s = previewSize > 0 ? previewSize : WF.SystemInformation.SmallIconSize.Width;   // 16 при 100%, 20–24 при большем масштабе
             using (var bmp = new Bitmap(s, s))
             using (var g = Graphics.FromImage(bmp))
             {
                 g.SmoothingMode = SmoothingMode.AntiAlias;
-                g.TextRenderingHint = TextRenderingHint.AntiAliasGridFit;
+                g.PixelOffsetMode = PixelOffsetMode.HighQuality;
                 g.Clear(Color.Transparent);
-                Color bg = stale ? Color.FromArgb(150, 156, 168) : charging ? Color.FromArgb(77, 166, 255)
-                    : pct > 50 ? Color.FromArgb(61, 220, 132) : pct > 20 ? Color.FromArgb(255, 196, 61) : Color.FromArgb(240, 72, 72);
-                using (var path = new GraphicsPath())
+                g.ScaleTransform(s / 32f, s / 32f);   // рисуем в сетке 32×32
+                // на светлой панели задач — тёмный рисунок, на тёмной — светлый
+                bool light = false; try { light = Taskbar.Style == "light"; } catch { }
+                Color ink = light ? Color.FromArgb(30, 30, 34) : Color.FromArgb(240, 242, 246);
+                using (var pen = new Pen(ink, 2.6f) { LineJoin = LineJoin.Round, StartCap = LineCap.Round, EndCap = LineCap.Round })
+                using (var fill = new SolidBrush(ink))
                 {
-                    float w = s - 1;
-                    if (kind == DevKind.Headset) path.AddEllipse(0, 0, w, w);
+                    if (kind == DevKind.Mouse)
+                    {
+                        using (var body = RoundRect(2.3f, 2.5f, 15.4f, 27f, 7.6f)) g.DrawPath(pen, body);
+                        g.DrawLine(pen, 2.6f, 12.5f, 17.4f, 12.5f);          // граница кнопок
+                        g.DrawLine(pen, 10f, 3f, 10f, 12.5f);                 // между кнопками
+                        using (var wheel = RoundRect(8.6f, 6f, 2.8f, 4.6f, 1.4f)) g.FillPath(fill, wheel);
+                    }
                     else
                     {
-                        float r = s * 0.28f;
-                        path.AddArc(0, 0, r, r, 180, 90); path.AddArc(w - r, 0, r, r, 270, 90);
-                        path.AddArc(w - r, w - r, r, r, 0, 90); path.AddArc(0, w - r, r, r, 90, 90);
-                        path.CloseFigure();
+                        g.DrawArc(pen, 2.4f, 4f, 15.2f, 22f, 180, 180);        // дужка
+                        using (var l = RoundRect(1.2f, 16.5f, 5.6f, 11.5f, 2.2f)) g.FillPath(fill, l);
+                        using (var r = RoundRect(13.2f, 16.5f, 5.6f, 11.5f, 2.2f)) g.FillPath(fill, r);
                     }
-                    using (var b = new SolidBrush(bg)) g.FillPath(b, path);
+                    // батарейка
+                    Color lvl = stale ? Color.FromArgb(150, 156, 168) : charging ? Color.FromArgb(77, 166, 255)
+                        : pct > 50 ? Color.FromArgb(61, 220, 132) : pct > 20 ? Color.FromArgb(255, 196, 61) : Color.FromArgb(240, 72, 72);
+                    using (var cap = RoundRect(23.4f, 2.2f, 5.2f, 3.2f, 1f)) g.FillPath(fill, cap);
+                    using (var shell = RoundRect(21.4f, 5.2f, 9.2f, 24.6f, 2.4f)) g.DrawPath(new Pen(ink, 2.2f), shell);
+                    float inner = 20.6f, h = Math.Max(2.2f, inner * Math.Max(0, Math.Min(100, pct)) / 100f);
+                    using (var lv = RoundRect(23.6f, 7.4f + inner - h, 4.8f, h, 1.2f)) using (var b = new SolidBrush(lvl)) g.FillPath(b, lv);
                 }
-                string text = pct.ToString();
-                float size = s * (text.Length >= 3 ? 0.44f : kind == DevKind.Headset ? 0.6f : 0.66f);
-                using (var f = new Font("Segoe UI", size, FontStyle.Bold, GraphicsUnit.Pixel))
-                using (var tb = new SolidBrush(Color.FromArgb(10, 22, 16)))
-                using (var sf = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center })
-                    g.DrawString(text, f, tb, new RectangleF(0, s * 0.03f, s, s), sf);
                 return Icon.FromHandle(bmp.GetHicon());
             }
         }
 
-        /// Проверка: что видит GameBoost. Результат в headset.log.
+        static GraphicsPath RoundRect(float x, float y, float w, float h, float r)
+        {
+            var p = new GraphicsPath(); float d = Math.Min(r * 2, Math.Min(w, h));
+            p.AddArc(x, y, d, d, 180, 90); p.AddArc(x + w - d, y, d, d, 270, 90);
+            p.AddArc(x + w - d, y + h - d, d, d, 0, 90); p.AddArc(x, y + h - d, d, d, 90, 90);
+            p.CloseFigure(); return p;
+        }
+
+        /// Для проверки: нарисовать значки во всех вариантах крупно (PNG), чтобы посмотреть глазами.
+        public static void Preview(string png)
+        {
+            int[] sizes = { 16, 20, 24 }; int[] pcts = { 90, 45, 12 };
+            using (var sheet = new Bitmap(620, 260))
+            using (var g = Graphics.FromImage(sheet))
+            {
+                g.Clear(Color.FromArgb(28, 30, 36)); g.InterpolationMode = InterpolationMode.NearestNeighbor;
+                int x = 10;
+                foreach (DevKind k in new[] { DevKind.Mouse, DevKind.Headset })
+                    foreach (var p in pcts)
+                    {
+                        int y = 10;
+                        foreach (var sz in sizes)
+                            using (var ico = DrawAt(sz, p, k, false, false)) { g.DrawImage(ico, x, y, sz * 3, sz * 3); y += sz * 3 + 8; }
+                        x += 100;
+                    }
+                sheet.Save(png, System.Drawing.Imaging.ImageFormat.Png);
+            }
+        }
+        static Bitmap DrawAt(int size, int pct, DevKind kind, bool ch, bool st)
+        {
+            var saved = previewSize; previewSize = size;
+            try { using (var i = Draw(pct, kind, ch, st)) return i.ToBitmap(); } finally { previewSize = saved; }
+        }
+        static int previewSize;
+
+        /// Проверка: что видит Gula Fast. Результат в headset.log.
         public static int Test()
         {
             var sb = new StringBuilder();

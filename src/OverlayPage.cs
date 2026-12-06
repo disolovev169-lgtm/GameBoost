@@ -1,4 +1,4 @@
-﻿// GameBoost — вкладка «Оверлей»: какие показатели показывать поверх игры и как.
+﻿// Gula Fast — вкладка «Оверлей»: какие показатели показывать поверх игры и как.
 using System;
 using System.Collections.Generic;
 using System.Globalization;
@@ -13,7 +13,7 @@ using System.Windows.Media.Imaging;
 
 namespace GameBoost
 {
-    /// Скриншоты игр из магазина Steam — фон для предпросмотра оверлея. Скачиваются один раз и хранятся в %APPDATA%\GameBoost\shots.
+    /// Скриншоты игр из магазина Steam — фон для предпросмотра оверлея. Скачиваются один раз и хранятся в %APPDATA%\Gula Fast\shots.
     static class GameShots
     {
         static readonly System.Web.Script.Serialization.JavaScriptSerializer Json = new System.Web.Script.Serialization.JavaScriptSerializer { MaxJsonLength = int.MaxValue };
@@ -25,7 +25,7 @@ namespace GameBoost
         static string Http(string url)
         {
             var r = (System.Net.HttpWebRequest)System.Net.WebRequest.Create(url);
-            r.Timeout = 12000; r.ReadWriteTimeout = 20000; r.UserAgent = "GameBoost";
+            r.Timeout = 12000; r.ReadWriteTimeout = 20000; r.UserAgent = "GulaFast";
             r.AutomaticDecompression = System.Net.DecompressionMethods.GZip | System.Net.DecompressionMethods.Deflate;
             using (var resp = r.GetResponse())
             using (var sr = new System.IO.StreamReader(resp.GetResponseStream(), System.Text.Encoding.UTF8)) return sr.ReadToEnd();
@@ -95,7 +95,7 @@ namespace GameBoost
             if (System.IO.File.Exists(path) && new System.IO.FileInfo(path).Length > 0) return path;
             System.IO.Directory.CreateDirectory(Dir);
             var tmp = path + "." + Guid.NewGuid().ToString("N").Substring(0, 8) + ".tmp";   // два одновременных скачивания не мешают друг другу
-            using (var wc = new System.Net.WebClient()) { wc.Headers["User-Agent"] = "GameBoost"; wc.DownloadFile(url, tmp); }
+            using (var wc = new System.Net.WebClient()) { wc.Headers["User-Agent"] = "GulaFast"; wc.DownloadFile(url, tmp); }
             try
             {
                 if (System.IO.File.Exists(path)) System.IO.File.Delete(path);
@@ -115,7 +115,7 @@ namespace GameBoost
       <StackPanel Margin='0,0,150,0'>
         <TextBlock Text='Оверлей в игре' FontFamily='{StaticResource Display}' FontSize='30' FontWeight='Bold'/>
         <TextBlock Foreground='{StaticResource Muted}' Margin='0,4,0,0' TextWrapping='Wrap'
-          Text='FPS и датчики поверх игры. «Во время игры» — сам появляется в полноэкранной игре, как бы вы её ни запустили (GameBoost, Steam, ярлык). Показать или скрыть прямо в игре — Ctrl + Shift + F.'/>
+          Text='FPS и датчики поверх игры. «Во время игры» — сам появляется в полноэкранной игре, как бы вы её ни запустили (Gula Fast, Steam, ярлык). Показать или скрыть прямо в игре — Ctrl + Shift + F.'/>
       </StackPanel>
 
       <Border x:Name='AgentBanner' Style='{StaticResource Panel}' Margin='0,18,0,0' BorderBrush='#55FFB547'>
@@ -261,7 +261,7 @@ namespace GameBoost
         Button BtnBench; TextBlock BenchInfo, BenchVerdict; Grid BenchTable;
         System.Diagnostics.Process bench; System.Windows.Threading.DispatcherTimer benchTimer; DateTime benchStart;
         static string BenchFile { get { return System.IO.Path.Combine(Store.Dir, "fpsbench.result"); } }
-        const string BenchHint = "GameBoost откроет тестовое окно DirectX 11, которое выводит кадры с точно заданной частотой, и сравнит, сколько кадров было на самом деле, с тем, что насчитал счётчик. ";
+        const string BenchHint = "Gula Fast откроет тестовое окно DirectX 11, которое выводит кадры с точно заданной частотой, и сравнит, сколько кадров было на самом деле, с тем, что насчитал счётчик. ";
 
         void InitBench()
         {
@@ -327,7 +327,7 @@ namespace GameBoost
                 Grid.SetRow(tb, row); Grid.SetColumn(tb, col); g.Children.Add(tb);
             };
             g.RowDefinitions.Add(new RowDefinition());
-            var head = new[] { "Тест", "FPS: на деле → GameBoost", "Кадр, мс", "1% low", "Расхождение" };
+            var head = new[] { "Тест", "FPS: на деле → Gula Fast", "Кадр, мс", "1% low", "Расхождение" };
             for (int i = 0; i < head.Length; i++) cell(0, i, head[i], (Brush)R["Muted"], false);
             var ci = CultureInfo.InvariantCulture;
             for (int r = 0; r < res.Count; r++)
@@ -461,7 +461,7 @@ namespace GameBoost
             ((TextBlock)card.FindName("D")).Text = desc;
             var sw = (CheckBox)card.FindName("Sw");
             sw.IsChecked = S.On.Contains(id);
-            Action paint = () => card.BorderBrush = sw.IsChecked == true ? new SolidColorBrush(Color.FromArgb(0x70, 0x3D, 0xDC, 0x84)) : (Brush)R["Stroke"];
+            Action paint = () => card.BorderBrush = sw.IsChecked == true ? new SolidColorBrush(Theme.AccentA(0x70)) : (Brush)R["Stroke"];
             paint();
             card.MouseLeftButtonUp += (s, e) =>
             {

@@ -1,4 +1,4 @@
-﻿// GameBoost — вкладка «Анализ ПК»: что нагружает компьютер и кнопка «Оптимизировать».
+﻿// Gula Fast — вкладка «Анализ ПК»: что нагружает компьютер и кнопка «Оптимизировать».
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -346,7 +346,7 @@ namespace GameBoost
             }) { IsBackground = true }.Start();
         }
 
-        /// Окно подтверждения в стиле GameBoost.
+        /// Окно подтверждения в стиле Gula Fast.
         bool Confirm(string title, string text, string ok)
         {
             var x = @"<Window " + Theme.NS + @" xmlns:shell='clr-namespace:System.Windows.Shell;assembly=PresentationFramework'

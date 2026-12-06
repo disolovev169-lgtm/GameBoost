@@ -1,4 +1,4 @@
-﻿// GameBoost — точка входа: окно, тихий запуск по ярлыку, самопроверка, снимок интерфейса.
+﻿// Gula Fast — точка входа: окно, тихий запуск по ярлыку, самопроверка, снимок интерфейса.
 using System;
 using System.IO;
 using System.Linq;
@@ -10,13 +10,13 @@ using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using System.Windows.Threading;
 
-[assembly: System.Reflection.AssemblyTitle("GameBoost")]
-[assembly: System.Reflection.AssemblyProduct("GameBoost")]
-[assembly: System.Reflection.AssemblyCompany("GameBoost")]
-[assembly: System.Reflection.AssemblyDescription("GameBoost — запуск игр с оптимизацией ПК")]
-[assembly: System.Reflection.AssemblyCopyright("© 2026 GameBoost")]
-[assembly: System.Reflection.AssemblyVersion("2.19.0.0")]
-[assembly: System.Reflection.AssemblyFileVersion("2.19.0.0")]
+[assembly: System.Reflection.AssemblyTitle("Gula Fast")]
+[assembly: System.Reflection.AssemblyProduct("Gula Fast")]
+[assembly: System.Reflection.AssemblyCompany("Gula Fast")]
+[assembly: System.Reflection.AssemblyDescription("Gula Fast — запуск игр с оптимизацией ПК")]
+[assembly: System.Reflection.AssemblyCopyright("© 2026 Gula Fast")]
+[assembly: System.Reflection.AssemblyVersion("3.0.0.0")]
+[assembly: System.Reflection.AssemblyFileVersion("3.0.0.0")]
 
 namespace GameBoost
 {
@@ -40,6 +40,7 @@ namespace GameBoost
         [STAThread]
         static int Main(string[] args)
         {
+            Legacy.CopyData();   // программа раньше называлась GameBoost — переносим игры и настройки (один раз)
             Directory.CreateDirectory(Store.Dir);
 
             int li = Array.IndexOf(args, "--launch");
@@ -63,26 +64,32 @@ namespace GameBoost
             if (args.Contains("--analyzetest")) return AnalyzeTest();
             if (args.Contains("--headset")) return Headset.RunTray();       // значок заряда наушников у часов
             if (args.Contains("--headsettest")) return Headset.Test();
+            if (args.Contains("--soundtest")) return Sounds.Test();
+            int sei = Array.IndexOf(args, "--soundexport"); if (sei >= 0 && sei + 1 < args.Length) return Sounds.Export(args[sei + 1]);
+            int ipi = Array.IndexOf(args, "--iconpreview"); if (ipi >= 0 && ipi + 1 < args.Length) { Headset.Preview(args[ipi + 1]); return 0; }
+            if (args.Contains("--screentest")) { var ts = new TestScreen("Проверка окна", "подзаголовок", true); ts.Graph.Add(new TestScreen.Series { Name = "GPU °C", Col = TestScreen.Hex("#FF5D62"), Max = 100, Unit = "°" }); ts.Line("Температура", "63 °C"); for (int i = 0; i < 60; i++) ts.Sample("GPU °C", 40 + i / 2.0); var tm = new System.Windows.Forms.Timer { Interval = 3500 }; tm.Tick += (s, e) => ts.Close(); ts.Shown += (s, e) => tm.Start(); System.Windows.Forms.Application.Run(ts); System.IO.File.WriteAllText(System.IO.Path.Combine(Store.Dir, "screentest.log"), "form " + ts.Bounds + " canvas " + ts.Canvas.Bounds + " controls " + string.Join(";", ts.Controls.Cast<System.Windows.Forms.Control>().Select(c => c.GetType().Name + c.Bounds + c.Visible))); return 0; }
             if (args.Contains("--hidprobe")) return HidProbe();
             int tbi = Array.IndexOf(args, "--taskbar");   // для проверки: --taskbar <команда> [значение]
             if (tbi >= 0 && tbi + 1 < args.Length) return TaskbarCmd(args[tbi + 1], tbi + 2 < args.Length ? args[tbi + 2] : "");
             // настройки и список игр удаляются только по явному желанию (окно с вопросом или --purge)
             if (args.Contains("--uninstall")) return Uninstall(args.Contains("--silent"), !args.Contains("--purge"));
-            // службу GameBoost.exe больше не устанавливает и не запускает сам — этим занимается отдельный GameBoostHelper.exe
+            // службу GulaFast.exe больше не устанавливает и не запускает сам — этим занимается отдельный GulaFastHelper.exe
 
-            // ссылка «Mod Manager Download» с сайта Nexus: ставим в очередь; открытый GameBoost подхватит её сам
+            // ссылка «Mod Manager Download» с сайта Nexus: ставим в очередь; открытый Gula Fast подхватит её сам
             int ni = Array.IndexOf(args, "--nxm");
             if (ni >= 0 && ni + 1 < args.Length)
             {
                 Mods.Enqueue(args[ni + 1]);
                 Mutex existing;
-                if (Mutex.TryOpenExisting("GameBoost_single", out existing)) { existing.Dispose(); return 0; }
-                args = new[] { "--mods" };   // GameBoost не открыт — открываем на вкладке «Моды»
+                if (Mutex.TryOpenExisting("GulaFast_single", out existing)) { existing.Dispose(); return 0; }
+                args = new[] { "--mods" };   // Gula Fast не открыт — открываем на вкладке «Моды»
             }
             int ci = Array.IndexOf(args, "--coolerboost");
             if (ci >= 0 && ci + 1 < args.Length) return Cooler.Elevated(args[ci + 1]);
 
             Prof.Mark("main");
+            int thi = Array.IndexOf(args, "--theme");   // для снимков: --theme <green|redblack|yellowwhite|yellowblack|bluepurple>
+            if (thi >= 0 && thi + 1 < args.Length) AppSettings.Set("theme", args[thi + 1]);
             var app = new Application { ShutdownMode = ShutdownMode.OnMainWindowClose };
             app.Resources = (ResourceDictionary)XamlReader.Parse(Theme.Styles);
             // непредвиденная ошибка в интерфейсе не должна закрывать программу: пишем в журнал и продолжаем
@@ -101,11 +108,18 @@ namespace GameBoost
             int si = Array.IndexOf(args, "--screenshot");
             if (si >= 0 && si + 1 < args.Length) return Screenshot(app, args, args[si + 1]);
 
+            // перезапуск после смены темы: дождаться, пока прежнее окно закроется
+            int wpi = Array.IndexOf(args, "--wait-pid"); int wpid;
+            if (wpi >= 0 && wpi + 1 < args.Length && int.TryParse(args[wpi + 1], out wpid))
+                try { using (var old = System.Diagnostics.Process.GetProcessById(wpid)) old.WaitForExit(8000); } catch { }
+
             bool first;
-            using (var mx = new Mutex(true, "GameBoost_single", out first))
+            using (var mx = new Mutex(true, "GulaFast_single", out first))
             {
-                if (!first) { MessageBox.Show("GameBoost уже открыт.", "GameBoost"); return 0; }
+                if (!first) { MessageBox.Show("Gula Fast уже открыт.", "Gula Fast"); return 0; }
+                Sounds.Hook();
                 var mw = new MainWindow();
+                if (args.Contains("--settings")) mw.W.Loaded += (s, e) => mw.OpenSettings();
                 if (args.Contains("--overlaydemo")) mw.W.Loaded += (s, e) => { mw.OpenOverlay(); Overlay.Preview(25); };
                 if (args.Contains("--mods")) mw.W.Loaded += (s, e) => mw.OpenMods();
                 return app.Run(mw.W);
@@ -126,7 +140,9 @@ namespace GameBoost
                 if (args.Contains("--modspage")) mw.OpenMods();
                 if (args.Contains("--analyze")) mw.OpenAnalyze();
                 if (args.Contains("--testpage")) mw.OpenTest(args.Contains("--bottom"));
-                if (args.Contains("--canrun")) mw.OpenCanRun();
+                int cri = Array.IndexOf(args, "--search");
+                if (args.Contains("--canrun")) mw.OpenCanRun(cri >= 0 && cri + 1 < args.Length ? args[cri + 1] : null);
+                if (args.Contains("--settings")) mw.OpenSettings();
                 if (args.Contains("--custom")) mw.OpenCustom(args.Contains("--bottom"));
                 if (args.Contains("--moddetail")) mw.DemoModDetail();
                 Prof.Mark("loaded");
@@ -252,15 +268,15 @@ namespace GameBoost
             Action<string> log = s => { lock (Store.Dir) File.AppendAllText(Store.LogFile, DateTime.Now.ToString("HH:mm:ss") + "  " + s + Environment.NewLine, Encoding.UTF8); };
             if (g == null)
             {
-                log("Игра «" + name + "» не найдена в GameBoost.");
-                System.Windows.Forms.MessageBox.Show("Игра «" + name + "» не найдена в GameBoost.", "GameBoost");
+                log("Игра «" + name + "» не найдена в Gula Fast.");
+                System.Windows.Forms.MessageBox.Show("Игра «" + name + "» не найдена в Gula Fast.", "Gula Fast");
                 return 2;
             }
             Boost.RecoverInterrupted(log);   // прошлую сессию оборвали — сначала вернуть её настройки
             var tray = new System.Windows.Forms.NotifyIcon { Icon = System.Drawing.SystemIcons.Application, Visible = true };
-            tray.Text = "GameBoost: " + (g.Name.Length > 40 ? g.Name.Substring(0, 40) : g.Name);
+            tray.Text = "Gula Fast: " + (g.Name.Length > 40 ? g.Name.Substring(0, 40) : g.Name);
             try { tray.Icon = System.Drawing.Icon.ExtractAssociatedIcon(Shortcut.ExePath); } catch { }
-            tray.ShowBalloonTip(4000, "GameBoost", "Оптимизирую ПК и запускаю " + g.Name, System.Windows.Forms.ToolTipIcon.Info);
+            tray.ShowBalloonTip(4000, "Gula Fast", "Оптимизирую ПК и запускаю " + g.Name, System.Windows.Forms.ToolTipIcon.Info);
             // WPF-приложение без главного окна: нужно, чтобы показывать оверлей поверх игры
             var app = new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
             app.Resources = (ResourceDictionary)XamlReader.Parse(Theme.Styles);
@@ -277,27 +293,27 @@ namespace GameBoost
             return 0;
         }
 
-        public const string UninstallKey = @"Software\Microsoft\Windows\CurrentVersion\Uninstall\GameBoost";
-        public static string InstallDir { get { return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), @"Programs\GameBoost"); } }
+        public const string UninstallKey = @"Software\Microsoft\Windows\CurrentVersion\Uninstall\GulaFast";
+        public static string InstallDir { get { return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), @"Programs\GulaFast"); } }
 
         /// Удаление: вернуть железо → убрать ярлыки, запись в «Приложениях», настройки → удалить папку программы.
         static int Uninstall(bool silent, bool keepSettings)
         {
             if (!silent && System.Windows.Forms.MessageBox.Show(
-                    "Удалить GameBoost с этого компьютера?\n\nСхема питания, частоты видеокарты и вентиляторы вернутся к настройкам Windows.",
-                    "Удаление GameBoost", System.Windows.Forms.MessageBoxButtons.YesNo, System.Windows.Forms.MessageBoxIcon.Question) != System.Windows.Forms.DialogResult.Yes)
+                    "Удалить Gula Fast с этого компьютера?\n\nСхема питания, частоты видеокарты и вентиляторы вернутся к настройкам Windows.",
+                    "Удаление Gula Fast", System.Windows.Forms.MessageBoxButtons.YesNo, System.Windows.Forms.MessageBoxIcon.Question) != System.Windows.Forms.DialogResult.Yes)
                 return 1;
             if (!silent)
                 keepSettings = System.Windows.Forms.MessageBox.Show(
-                    "Сохранить ваш список игр (включая добавленные вручную), режимы и настройки?\n\n«Да» — если поставите GameBoost снова, всё будет на месте.\n«Нет» — удалить всё полностью.",
-                    "Удаление GameBoost", System.Windows.Forms.MessageBoxButtons.YesNo, System.Windows.Forms.MessageBoxIcon.Question,
+                    "Сохранить ваш список игр (включая добавленные вручную), режимы и настройки?\n\n«Да» — если поставите Gula Fast снова, всё будет на месте.\n«Нет» — удалить всё полностью.",
+                    "Удаление Gula Fast", System.Windows.Forms.MessageBoxButtons.YesNo, System.Windows.Forms.MessageBoxIcon.Question,
                     System.Windows.Forms.MessageBoxDefaultButton.Button1) == System.Windows.Forms.DialogResult.Yes;
 
             var me = System.Diagnostics.Process.GetCurrentProcess().Id;
-            foreach (var p in System.Diagnostics.Process.GetProcessesByName("GameBoost"))
+            foreach (var p in System.Diagnostics.Process.GetProcessesByName("GulaFast").Concat(System.Diagnostics.Process.GetProcessesByName("GameBoost")))
                 if (p.Id != me) { try { p.CloseMainWindow(); if (!p.WaitForExit(3000)) p.Kill(); } catch { } }
 
-            // 1. железо: если GameBoost что-то менял — вернуть как было
+            // 1. железо: если Gula Fast что-то менял — вернуть как было
             bool schemeExists = Boost.RunCmd("powercfg", "/list").ToLower().IndexOf(PowerPlan.Guid) >= 0;
             if (Profiles.ActiveId != null && Agent.TryQuiet()) Agent.Send("DEFAULTS");
             if (schemeExists)
@@ -309,8 +325,8 @@ namespace GameBoost
             // 2. ярлыки
             var desk = Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory);
             var menu = Environment.GetFolderPath(Environment.SpecialFolder.Programs);
-            foreach (var f in new[] { Path.Combine(desk, "GameBoost.lnk"), Path.Combine(menu, "GameBoost.lnk") }) { try { File.Delete(f); } catch { } }
-            try { foreach (var f in Directory.GetFiles(desk, "*(GameBoost).lnk")) File.Delete(f); } catch { }
+            foreach (var f in new[] { Path.Combine(desk, "Gula Fast.lnk"), Path.Combine(menu, "Gula Fast.lnk") }) { try { File.Delete(f); } catch { } }
+            try { foreach (var f in Directory.GetFiles(desk, "*(Gula Fast).lnk")) File.Delete(f); } catch { }
 
             // 3. запись в «Приложения и возможности»
             try { Microsoft.Win32.Registry.CurrentUser.DeleteSubKeyTree(UninstallKey, false); } catch { }
@@ -326,16 +342,16 @@ namespace GameBoost
             }
 
             // 5. папка программы — только если это стандартная папка установки (никогда не трогаем другие папки).
-            //    Работающий GameBoost.exe нельзя удалить, но можно ПЕРЕМЕСТИТЬ: переносим его во временную папку Windows
+            //    Работающий GulaFast.exe нельзя удалить, но можно ПЕРЕМЕСТИТЬ: переносим его во временную папку Windows
             //    (её чистит сама система) и удаляем папку программы. Без скрытых команд и дочерних процессов.
             var dir = Path.GetDirectoryName(Shortcut.ExePath);
             if (string.Equals(dir.TrimEnd('\\'), InstallDir.TrimEnd('\\'), StringComparison.OrdinalIgnoreCase))
             {
                 try
                 {
-                    var trash = Path.Combine(Path.GetTempPath(), "GameBoost-removed-" + DateTime.Now.ToString("yyyyMMddHHmmss"));
+                    var trash = Path.Combine(Path.GetTempPath(), "GulaFast-removed-" + DateTime.Now.ToString("yyyyMMddHHmmss"));
                     Directory.CreateDirectory(trash);
-                    File.Move(Shortcut.ExePath, Path.Combine(trash, "GameBoost.exe"));
+                    File.Move(Shortcut.ExePath, Path.Combine(trash, "GulaFast.exe"));
                 }
                 catch { }
                 for (int i = 0; i < 5 && Directory.Exists(dir); i++)
@@ -343,7 +359,7 @@ namespace GameBoost
                     try { Directory.Delete(dir, true); } catch { System.Threading.Thread.Sleep(300); }
                 }
             }
-            if (!silent) System.Windows.Forms.MessageBox.Show("GameBoost удалён. Спасибо, что попробовали!", "GameBoost");
+            if (!silent) System.Windows.Forms.MessageBox.Show("Gula Fast удалён. Спасибо, что попробовали!", "Gula Fast");
             return 0;
         }
 
@@ -374,7 +390,7 @@ namespace GameBoost
                     var r = Agent.Apply(p);
                     check(r != null && r.StartsWith("OK"), "Применён «" + p.Name + "»: " + string.Join(" | ", Agent.Lines(r)));
                     System.Threading.Thread.Sleep(1500);
-                    check(Boost.GetActiveScheme() == PowerPlan.Guid, "  активна схема GameBoost");
+                    check(Boost.GetActiveScheme() == PowerPlan.Guid, "  активна схема Gula Fast");
                     check(q("PROCTHROTTLEMAX") == p.CpuMax, "  макс. мощность CPU = " + q("PROCTHROTTLEMAX") + "% (ждали " + p.CpuMax + ")");
                     check(q("PROCTHROTTLEMIN") == Math.Min(p.CpuMin, p.CpuMax), "  мин. мощность CPU = " + q("PROCTHROTTLEMIN") + "%");
                     check(q("PERFBOOSTMODE") == p.Turbo, "  турбо-режим = " + q("PERFBOOSTMODE") + " (ждали " + p.Turbo + ")");
@@ -435,7 +451,7 @@ namespace GameBoost
             var sb = new StringBuilder(); int fails = 0;
             Action<bool, string> check = (ok, msg) => { sb.AppendLine((ok ? "PASS  " : "FAIL  ") + msg); if (!ok) fails++; };
             const string RunKey = @"Software\Microsoft\Windows\CurrentVersion\Run", Appr = @"Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run";
-            const string TestName = "ZZTest_Overwolf";   // без слова «GameBoost»: такие записи программа бережёт от отключения
+            const string TestName = "ZZTest_Overwolf";   // без слова «Gula Fast»: такие записи программа бережёт от отключения
             System.Diagnostics.Process dummy = null;
             try
             {
@@ -443,7 +459,7 @@ namespace GameBoost
                 dummy = System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("ping.exe", "-n 120 127.0.0.1") { CreateNoWindow = true, UseShellExecute = false });
                 var procs = Analyzer.SampleProcesses(1500);
                 check(procs.Count > 20, "Замер процессов: " + procs.Count + " программ, тяжелее всех: " + string.Join(", ", procs.Take(3).Select(p => p.Name + " " + p.Cpu + "% " + p.RamMb + "МБ")));
-                foreach (var n in new[] { "explorer", "svchost", "MsMpEng", "csrss", "dwm", "GameBoost" })
+                foreach (var n in new[] { "explorer", "svchost", "MsMpEng", "csrss", "dwm", "GulaFast" })
                 {
                     var g = procs.FirstOrDefault(p => p.Name.Equals(n, StringComparison.OrdinalIgnoreCase));
                     if (g != null) check(!g.CanClose, "Защищён от закрытия: " + n);

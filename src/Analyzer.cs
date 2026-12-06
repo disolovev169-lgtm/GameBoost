@@ -1,6 +1,6 @@
-﻿// GameBoost — анализ компьютера: что нагружает систему и что можно безопасно выключить.
+﻿// Gula Fast — анализ компьютера: что нагружает систему и что можно безопасно выключить.
 // Все действия обратимы (автозагрузка, настройки) или требуют подтверждения (закрытие программ).
-// Системные процессы, антивирус, драйверы, Steam и сам GameBoost не трогаются никогда.
+// Системные процессы, антивирус, драйверы, Steam и сам Gula Fast не трогаются никогда.
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
@@ -46,7 +46,7 @@ namespace GameBoost
             "MpDefenderCoreService", "NisSrv", "smartscreen", "audiodg", "conhost", "dllhost", "spoolsv", "WmiPrvSE", "Memory Compression",
             "LockApp", "WUDFHost", "dasHost", "SgrmBroker", "MsMpEngCP", "NVDisplay.Container", "nvcontainer", "RtkAudUService64",
             "IntelGraphicsSoftware", "igfxEM", "MSI.CentralServer", "MSI_Central_Service", "MSI.TerminalServer", "MSIAPService", "DCv2",
-            "GameBoost", "GameBoostHelper", "steam", "steamservice", "steamwebhelper", "OneDrive.Sync.Service", "CompPkgSrv", "WindowsTerminal",
+            "GulaFast", "GulaFastHelper", "GameBoost", "GameBoostHelper", "steam", "steamservice", "steamwebhelper", "OneDrive.Sync.Service", "CompPkgSrv", "WindowsTerminal",
             "powershell", "pwsh", "cmd", "claude", "Claude", "node", "msiexec", "TrustedInstaller", "TiWorker", "MoUsoCoreWorker", "usocoreworker",
             "msedgewebview2", "WebViewHost", "CrossDeviceService", "AggregatorHost", "backgroundTaskHost", "SystemSettings", "UserOOBEBroker"
         };
@@ -115,7 +115,7 @@ namespace GameBoost
                 if (Background.TryGetValue(g.Name, out tip)) { g.Tip = tip; g.Suggest = g.CanClose; }
                 else if (Personal.Contains(g.Name)) g.Tip = "Голос / музыка — закрывайте, только если сейчас не нужно";
                 else if (Browsers.Any(b => g.Name.Equals(b, StringComparison.OrdinalIgnoreCase))) g.Tip = "Браузер: открытые вкладки едят память и процессор";
-                else if (g.Name.StartsWith("GameBoost", StringComparison.OrdinalIgnoreCase)) g.Tip = "Это GameBoost";
+                else if ((g.Name.StartsWith("GulaFast", StringComparison.OrdinalIgnoreCase) || g.Name.StartsWith("GameBoost", StringComparison.OrdinalIgnoreCase))) g.Tip = "Это Gula Fast";
                 else if (g.Name.Equals("msedgewebview2", StringComparison.OrdinalIgnoreCase)) g.Tip = "Движок окон других программ (виджеты, лаунчеры) — закрывать нельзя";
                 else if (g.Name.StartsWith("steam", StringComparison.OrdinalIgnoreCase)) g.Tip = "Steam — нужен для запуска игр, не трогаем";
                 else if (new[] { "claude", "powershell", "pwsh", "cmd", "node", "WindowsTerminal", "conhost" }.Any(x => g.Name.Equals(x, StringComparison.OrdinalIgnoreCase))) g.Tip = "Рабочая программа — не трогаем";
@@ -158,7 +158,7 @@ namespace GameBoost
             "epicgames", "eadesktop", "battle.net", "upc", "ubisoft", "opera gx browser assistant", "browser_assistant", "adobe", "ccxprocess", "googledrive",
             "dropbox", "yandexdisk", "steam", "telegram", "whatsapp", "viber", "cortana", "yourphone", "phoneexperiencehost" };
         /// Не предлагаем отключать (драйверы, защита, MSI, VPN).
-        static readonly string[] Keep = { "securityhealth", "rtk", "realtek", "nvidia", "nv", "igfx", "intel", "msi", "dragon center", "vpn", "outline", "gameboost", "defender" };
+        static readonly string[] Keep = { "securityhealth", "rtk", "realtek", "nvidia", "nv", "igfx", "intel", "msi", "dragon center", "vpn", "outline", "gameboost", "gulafast", "gula fast", "defender" };
 
         static bool Approved(RegistryKey root, string key, string name, out bool exists)
         {

@@ -1,4 +1,4 @@
-// GameBoost — вкладка «Пойдёт игра»: потянет ли этот ПК каждую установленную игру (данные — technical.city, иначе Steam).
+// Gula Fast — вкладка «Пойдёт игра»: потянет ли этот ПК каждую установленную игру (данные — technical.city, иначе Steam).
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -44,6 +44,14 @@ namespace GameBoost
         </StackPanel>
       </Border>
 
+      <TextBlock Text='ЛЮБАЯ ИГРА' Style='{StaticResource Section}' Margin='0,22,0,10'/>
+      <Grid>
+        <TextBox x:Name='SearchBox' Style='{StaticResource Box}' Tag='Найти любую игру — например, Cyberpunk 2077' Padding='34,0,0,0' Height='44'/>
+        <TextBlock Text='&#xE721;' FontFamily='{StaticResource Icons}' Foreground='{StaticResource Muted}' FontSize='14' VerticalAlignment='Center' Margin='14,0,0,0' IsHitTestVisible='False'/>
+      </Grid>
+      <WrapPanel x:Name='Suggest' Margin='0,8,0,0'/>
+      <StackPanel x:Name='SearchResult' Margin='0,4,0,0'/>
+
       <TextBlock x:Name='ListTitle' Text='ВАШИ ИГРЫ' Style='{StaticResource Section}' Margin='0,22,0,10'/>
       <StackPanel x:Name='List'/>
 
@@ -78,6 +86,7 @@ namespace GameBoost
             HwLine.Text = "Определяю железо…";
             BtnRefresh.Click += (s, e) => { CanRun.ClearVerdicts(); Start(true); };
             BtnHw.Click += (s, e) => ToggleHwPick();
+            InitSearch();
         }
 
         /// Вкладку открыли: показать сохранённое и проверить то, чего ещё нет.
@@ -136,6 +145,57 @@ namespace GameBoost
                     Border c; if (cards.TryGetValue(g.Name, out c)) Fill(c, g, v);
                     Pump(my);
                 }));
+            });
+        }
+
+        // ---------- поиск любой игры (не только установленной) ----------
+        System.Windows.Threading.DispatcherTimer searchTimer; int searchToken;
+        void InitSearch()
+        {
+            var box = F<TextBox>("SearchBox"); var sug = F<WrapPanel>("Suggest");
+            searchTimer = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromMilliseconds(500) };
+            searchTimer.Tick += (s, e) =>
+            {
+                searchTimer.Stop();
+                var q = box.Text.Trim();
+                if (q.Length < 3) { sug.Children.Clear(); return; }
+                int my = ++searchToken;
+                sug.Children.Clear(); sug.Children.Add(new TextBlock { Text = "Ищу…", Foreground = (Brush)R["Muted"], FontSize = 12.5 });
+                Bg.Run(() =>
+                {
+                    List<string> found; string err = null;
+                    try { found = CanRun.SearchGames(q); } catch (Exception ex) { found = new List<string>(); err = ex.Message; }
+                    W.Dispatcher.BeginInvoke(new Action(() =>
+                    {
+                        if (my != searchToken) return;   // пока искали, запрос поменялся
+                        sug.Children.Clear();
+                        if (found.Count == 0) { sug.Children.Add(new TextBlock { Text = err != null ? "Нет связи с technical.city" : "На сайте такой игры не нашлось", Foreground = (Brush)R["Muted"], FontSize = 12.5 }); return; }
+                        foreach (var name in found)
+                        {
+                            var b = new Button { Content = name, Style = (Style)R["SmallBtn"], Margin = new Thickness(0, 0, 6, 6) };
+                            string n2 = name;
+                            b.Click += (s2, e2) => { sug.Children.Clear(); CheckAny(n2); };
+                            sug.Children.Add(b);
+                        }
+                    }));
+                });
+            };
+            box.TextChanged += (s, e) => { searchTimer.Stop(); searchTimer.Start(); };
+        }
+
+        /// Проверить игру, найденную поиском: карточка сверху, как у установленных.
+        public void CheckAny(string siteName)
+        {
+            var host = F<StackPanel>("SearchResult"); host.Children.Clear();
+            var g = new Game { Name = siteName, AppId = "" };
+            CanRun.PickGame(siteName, siteName);
+            var card = Card(g); host.Children.Add(card);
+            SetStatus(card, "Проверяю…", (Brush)R["Muted"], null);
+            Bg.Run(() =>
+            {
+                if (hw == null) hw = Hardware.Get();
+                var v = CanRun.Check(g, hw);
+                W.Dispatcher.BeginInvoke(new Action(() => Fill(card, g, v)));
             });
         }
 

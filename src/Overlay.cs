@@ -1,4 +1,4 @@
-﻿// GameBoost — оверлей поверх игры: FPS и датчики. Отдельное прозрачное окно, сквозь которое проходят клики.
+﻿// Gula Fast — оверлей поверх игры: FPS и датчики. Отдельное прозрачное окно, сквозь которое проходят клики.
 // В игру ничего не внедряется (безопасно для античитов).
 using System;
 using System.Collections.Generic;
@@ -182,7 +182,7 @@ namespace GameBoost
         }
     }
 
-    /// Окно оверлея и сбор данных. Живёт в UI-потоке GameBoost (и в тихом режиме запуска по ярлыку).
+    /// Окно оверлея и сбор данных. Живёт в UI-потоке Gula Fast (и в тихом режиме запуска по ярлыку).
     static class Overlay
     {
         [DllImport("user32.dll")] static extern int GetWindowLong(IntPtr h, int i);
@@ -211,7 +211,7 @@ namespace GameBoost
             {
                 WindowStyle = WindowStyle.None, AllowsTransparency = true, Background = Brushes.Transparent, Topmost = true,
                 ShowInTaskbar = false, ShowActivated = false, SizeToContent = SizeToContent.WidthAndHeight, ResizeMode = ResizeMode.NoResize,
-                Focusable = false, Title = "GameBoost Overlay", Left = -10000, Top = -10000
+                Focusable = false, Title = "Gula Fast Overlay", Left = -10000, Top = -10000
             };
             win.SourceInitialized += (s, e) =>
             {
@@ -251,14 +251,14 @@ namespace GameBoost
             }
         }
 
-        // ---- распознавание игры, запущенной не через GameBoost (Steam, ярлык игры и т.п.) ----
+        // ---- распознавание игры, запущенной не через Gula Fast (Steam, ярлык игры и т.п.) ----
         [StructLayout(LayoutKind.Sequential)] struct RECT { public int L, T, R, B; }
         [DllImport("user32.dll")] static extern IntPtr GetForegroundWindow();
         [DllImport("user32.dll")] static extern bool GetWindowRect(IntPtr h, out RECT r);
         [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern int GetClassName(IntPtr h, System.Text.StringBuilder sb, int n);
         static readonly HashSet<string> NotGames = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
         {
-            "explorer", "GameBoost", "opera", "chrome", "msedge", "firefox", "browser", "yandex", "vlc", "mpc-hc64", "mpc-be64", "PotPlayerMini64",
+            "explorer", "GulaFast", "opera", "chrome", "msedge", "firefox", "browser", "yandex", "vlc", "mpc-hc64", "mpc-be64", "PotPlayerMini64",
             "Telegram", "Discord", "steamwebhelper", "ApplicationFrameHost", "TextInputHost", "ShellExperienceHost", "SearchHost", "LockApp"
         };
         static IntPtr lastFg; static bool lastFgGame; static int fgGamePid;

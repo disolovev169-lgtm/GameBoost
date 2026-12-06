@@ -1,4 +1,4 @@
-﻿// GameBoost — логика: игры, настройки, оптимизация, Steam.
+﻿// Gula Fast — логика: игры, настройки, оптимизация, Steam.
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
@@ -41,7 +41,7 @@ namespace GameBoost
     static class Store
     {
         // GAMEBOOST_DATA — другая папка данных (для автотестов, чтобы не трогать настоящие настройки)
-        public static readonly string Dir = Environment.GetEnvironmentVariable("GAMEBOOST_DATA") ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "GameBoost");
+        public static readonly string Dir = Environment.GetEnvironmentVariable("GAMEBOOST_DATA") ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "GulaFast");
         static string GamesFile { get { return Path.Combine(Dir, "games.cfg"); } }
         static string KillFile { get { return Path.Combine(Dir, "background.cfg"); } }
         public static string LogFile { get { return Path.Combine(Dir, "last-session.log"); } }
@@ -269,7 +269,7 @@ namespace GameBoost
                 try
                 {
                     var req = (System.Net.HttpWebRequest)System.Net.WebRequest.Create(url);
-                    req.Method = "GET"; req.Timeout = 3000; req.KeepAlive = true; req.UserAgent = "GameBoost";
+                    req.Method = "GET"; req.Timeout = 3000; req.KeepAlive = true; req.UserAgent = "GulaFast";
                     using (var r = req.GetResponse()) { }
                     sw.Stop();
                     if (i > 0) times.Add(sw.Elapsed.TotalMilliseconds); // первый запрос — установка соединения
@@ -309,7 +309,7 @@ namespace GameBoost
         public static Func<bool> OverlayNeedsAgent;
 
         // ---------- защита от «оборванной» сессии ----------
-        // Пока идёт игра, в session.cfg записано, что вернуть. Если GameBoost закрыли/убили посреди игры,
+        // Пока идёт игра, в session.cfg записано, что вернуть. Если Gula Fast закрыли/убили посреди игры,
         // при следующем запуске настройки вернутся сами.
         static readonly ManualResetEvent stopEvt = new ManualResetEvent(false);
         static string SessionFile { get { return Path.Combine(Store.Dir, "session.cfg"); } }
@@ -322,7 +322,7 @@ namespace GameBoost
             try { File.WriteAllLines(SessionFile, new[] { "plan=" + (plan ?? ""), "profile=" + (profile ?? ""), "game=" + (gameMode ? "1" : "0"), "toast=" + toast, "pid=" + Process.GetCurrentProcess().Id }, Encoding.UTF8); } catch { }
         }
 
-        /// Вернуть настройки после сессии, которую оборвали (GameBoost закрыли диспетчером задач, выключили ПК и т.п.).
+        /// Вернуть настройки после сессии, которую оборвали (Gula Fast закрыли диспетчером задач, выключили ПК и т.п.).
         public static void RecoverInterrupted(Action<string> log)
         {
             try
@@ -330,10 +330,10 @@ namespace GameBoost
                 if (!File.Exists(SessionFile)) return;
                 var d = File.ReadAllLines(SessionFile, Encoding.UTF8).Select(l => l.Split(new[] { '=' }, 2)).Where(a => a.Length == 2).ToDictionary(a => a[0], a => a[1]);
                 string v; int pid;
-                // сессия ещё идёт в другом процессе GameBoost (например, запуск по ярлыку) — не трогаем
+                // сессия ещё идёт в другом процессе Gula Fast (например, запуск по ярлыку) — не трогаем
                 if (d.TryGetValue("pid", out v) && int.TryParse(v, out pid) && pid != Process.GetCurrentProcess().Id)
                 {
-                    try { using (var p = Process.GetProcessById(pid)) if (p.ProcessName.StartsWith("GameBoost", StringComparison.OrdinalIgnoreCase) && !p.HasExited) return; } catch { }
+                    try { using (var p = Process.GetProcessById(pid)) if (p.ProcessName.StartsWith("GulaFast", StringComparison.OrdinalIgnoreCase) && !p.HasExited) return; } catch { }
                 }
                 File.Delete(SessionFile);
                 log("↺ Прошлая игровая сессия оборвалась — возвращаю настройки");
@@ -452,7 +452,7 @@ namespace GameBoost
                     else if (!seen && DateTime.Now > deadline) { log("✖ Игра не запустилась за 5 минут"); break; }
                     else if (seen && (DateTime.Now - lastSeen).TotalSeconds > 20) { log("■ Игра закрыта"); break; }
                     foreach (var p in ps) p.Dispose();
-                    if (stopEvt.WaitOne(2000)) { log("■ GameBoost закрывается — возвращаю настройки (игра продолжит работать)"); break; }
+                    if (stopEvt.WaitOne(2000)) { log("■ Gula Fast закрывается — возвращаю настройки (игра продолжит работать)"); break; }
                 }
             }
             catch (Exception ex) { log("✖ Ошибка: " + ex.Message); }
@@ -635,7 +635,7 @@ namespace GameBoost
         public static string Create(Game g)
         {
             var desk = Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory);
-            var safe = string.Join("_", (g.Name + " (GameBoost)").Split(Path.GetInvalidFileNameChars()));
+            var safe = string.Join("_", (g.Name + " (Gula Fast)").Split(Path.GetInvalidFileNameChars()));
             var path = Path.Combine(desk, safe + ".lnk");
             var t = Type.GetTypeFromProgID("WScript.Shell");
             dynamic sh = Activator.CreateInstance(t);
@@ -644,7 +644,7 @@ namespace GameBoost
             lnk.Arguments = "--launch \"" + g.Name + "\"";
             lnk.WorkingDirectory = Path.GetDirectoryName(ExePath);
             if (File.Exists(g.Exe)) lnk.IconLocation = g.Exe + ",0";
-            lnk.Description = "Запуск " + g.Name + " с оптимизацией (GameBoost)";
+            lnk.Description = "Запуск " + g.Name + " с оптимизацией (Gula Fast)";
             lnk.Save();
             return path;
         }

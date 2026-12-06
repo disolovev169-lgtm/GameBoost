@@ -1,9 +1,9 @@
-﻿// GameBoost — помощник управления железом.
-// Устанавливается ОДИН раз (с подтверждением Windows) как служба «GameBoost Helper»:
-//   • файл службы лежит в C:\Program Files\GameBoost (без прав администратора его не подменить);
+﻿// Gula Fast — помощник управления железом.
+// Устанавливается ОДИН раз (с подтверждением Windows) как служба «Gula Fast Helper»:
+//   • файл службы лежит в C:\Program Files\Gula Fast (без прав администратора его не подменить);
 //   • канал связи доступен только пользователю, который дал разрешение;
 //   • служба выполняет только фиксированный список команд (режимы, датчики, FPS, сброс) — никаких произвольных команд.
-// Убрать: кнопка «Убрать постоянное разрешение» или удаление GameBoost.
+// Убрать: кнопка «Убрать постоянное разрешение» или удаление Gula Fast.
 using System;
 using System.ComponentModel;
 using System.Diagnostics;
@@ -63,11 +63,11 @@ namespace GameBoost
 
     static class Agent
     {
-        public const string SvcName = "GameBoostHelper";
-        const string SvcPipe = "GameBoost_helper";
+        public const string SvcName = "GulaFastHelper";
+        const string SvcPipe = "GulaFast_helper";
         public static string Version { get { return Assembly.GetExecutingAssembly().GetName().Version.ToString(); } }
-        public static string SvcDir { get { return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), "GameBoost"); } }
-        public static string SvcExe { get { return Path.Combine(SvcDir, "GameBoostHelper.exe"); } }
+        public static string SvcDir { get { return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), "GulaFast"); } }
+        public static string SvcExe { get { return Path.Combine(SvcDir, "GulaFastHelper.exe"); } }
 
         static bool IsAdmin { get { return new WindowsPrincipal(WindowsIdentity.GetCurrent()).IsInRole(WindowsBuiltInRole.Administrator); } }
 
@@ -163,7 +163,7 @@ namespace GameBoost
             protected override void OnShutdown() { stopping = true; Etw.Shutdown(); }
         }
 
-        /// GameBoostHelper.exe --service &lt;SID пользователя&gt;
+        /// GulaFastHelper.exe --service &lt;SID пользователя&gt;
         public static int RunService(string sid)
         {
             SecurityIdentifier user;
@@ -175,19 +175,29 @@ namespace GameBoost
         // ================= установка / удаление службы (с правами администратора) =================
         static string Sc(string args) { return Boost.RunCmd("sc.exe", args).Trim(); }
 
-        static void StopAndDelete()
+        static void StopAndDelete() { StopAndDelete(SvcName); }
+        static void StopAndDelete(string name)
         {
-            Sc("stop " + SvcName);
+            Sc("stop " + name);
             for (int i = 0; i < 20; i++)
             {
-                try { using (var c = new ServiceController(SvcName)) { if (c.Status == ServiceControllerStatus.Stopped) break; } }
+                try { using (var c = new ServiceController(name)) { if (c.Status == ServiceControllerStatus.Stopped) break; } }
                 catch { break; }
                 Thread.Sleep(250);
             }
-            Sc("delete " + SvcName);
+            Sc("delete " + name);
         }
 
-        /// GameBoostHelper.exe --install &lt;SID&gt;: помощник копируется в Program Files (туда без прав администратора
+        /// Программа раньше называлась GameBoost: её служба и папка в Program Files больше не нужны —
+        /// убираем их тем же подтверждением Windows, которым ставится новая служба.
+        static void RemoveLegacy()
+        {
+            try { if (ServiceController.GetServices().Any(x => x.ServiceName == "GameBoostHelper")) StopAndDelete("GameBoostHelper"); } catch { }
+            var old = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), "GameBoost");
+            for (int i = 0; i < 10 && Directory.Exists(old); i++) { try { Directory.Delete(old, true); } catch { Thread.Sleep(300); } }
+        }
+
+        /// GulaFastHelper.exe --install &lt;SID&gt;: помощник копируется в Program Files (туда без прав администратора
         /// ничего не подменить) и регистрируется службой с ЗАПУСКОМ ПО ТРЕБОВАНИЮ (не вместе с Windows).
         /// Пользователю с этим SID выдаётся право запускать службу — без повторных запросов Windows.
         public static int InstallService(string sid)
@@ -196,6 +206,7 @@ namespace GameBoost
             try { new SecurityIdentifier(sid); } catch { return 2; }
             if (!sid.StartsWith("S-1-5-21-")) return 2;   // только обычная учётная запись пользователя
             StopAndDelete();
+            RemoveLegacy();
             Directory.CreateDirectory(SvcDir);
             Exception last = null;
             for (int i = 0; i < 20; i++)
@@ -204,8 +215,8 @@ namespace GameBoost
                 catch (Exception ex) { last = ex; Thread.Sleep(250); }
             }
             if (last != null) return 6;
-            Sc("create " + SvcName + " binPath= \"\\\"" + SvcExe + "\\\" --service " + sid + "\" start= demand DisplayName= \"GameBoost Helper\"");
-            Sc("description " + SvcName + " \"Помощник GameBoost: режимы питания, частоты видеокарты, вентиляторы MSI, датчики и счётчик FPS. Запускается только когда открыт GameBoost и закрывается сам. Удаляется вместе с GameBoost.\"");
+            Sc("create " + SvcName + " binPath= \"\\\"" + SvcExe + "\\\" --service " + sid + "\" start= demand DisplayName= \"Gula Fast Helper\"");
+            Sc("description " + SvcName + " \"Помощник Gula Fast: режимы питания, частоты видеокарты, вентиляторы MSI, датчики и счётчик FPS. Запускается только когда открыт Gula Fast и закрывается сам. Удаляется вместе с Gula Fast.\"");
             // права: система и администраторы — полные; пользователь, давший разрешение, — только запуск и просмотр состояния
             Sc("sdset " + SvcName + " D:(A;;CCLCSWRPWPDTLOCRRC;;;SY)(A;;CCDCLCSWRPWPDTLOCRSDRCWDWO;;;BA)(A;;CCLCSWLOCRRC;;;IU)(A;;CCLCSWRPLOCRRC;;;" + sid + ")");
             Sc("start " + SvcName);
@@ -217,6 +228,7 @@ namespace GameBoost
         {
             if (!IsAdmin) return 5;
             StopAndDelete();
+            RemoveLegacy();
             for (int i = 0; i < 10 && Directory.Exists(SvcDir); i++)
             {
                 try { Directory.Delete(SvcDir, true); } catch { Thread.Sleep(300); }
@@ -229,8 +241,8 @@ namespace GameBoost
             get { try { return ServiceController.GetServices().Any(s => s.ServiceName == SvcName); } catch { return false; } }
         }
 
-        /// Помощник лежит рядом с GameBoost.exe.
-        public static string HelperExe { get { return Path.Combine(Path.GetDirectoryName(Shortcut.ExePath), "GameBoostHelper.exe"); } }
+        /// Помощник лежит рядом с GulaFast.exe.
+        public static string HelperExe { get { return Path.Combine(Path.GetDirectoryName(Shortcut.ExePath), "GulaFastHelper.exe"); } }
 
         /// Запустить помощника с правами администратора (обычный запрос Windows). false — отказ или нет файла.
         public static bool RunElevated(string args)

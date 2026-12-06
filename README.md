@@ -1,16 +1,16 @@
 <div align="center">
 
-<img src="docs/social-preview.png" alt="GameBoost — бесплатный бустер для игр на Windows 10 и 11" width="820">
+<img src="docs/social-preview.png" alt="Gula Fast — бесплатный бустер для игр на Windows 10 и 11" width="820">
 
-# GameBoost
+# Gula Fast
 
 **Бесплатный бустер для игр на Windows 10 и 11:** запуск игр с оптимизацией ПК, точный FPS-оверлей, режимы питания и вентиляторов, моды, заряд мышки и наушников на панели задач.
 
-[![Скачать](https://img.shields.io/github/v/release/disolovev169-lgtm/GameBoost?label=%D0%A1%D0%BA%D0%B0%D1%87%D0%B0%D1%82%D1%8C&color=3ddc84&style=for-the-badge)](../../releases/latest)
+[![Скачать](https://img.shields.io/github/v/release/disolovev169-lgtm/GulaFast?label=%D0%A1%D0%BA%D0%B0%D1%87%D0%B0%D1%82%D1%8C&color=3ddc84&style=for-the-badge)](../../releases/latest)
 [![Windows 10/11](https://img.shields.io/badge/Windows-10%20%7C%2011-0078D4?style=for-the-badge&logo=windows)](../../releases/latest)
 [![Лицензия MIT](https://img.shields.io/badge/license-MIT-lightgrey?style=for-the-badge)](LICENSE)
 
-**[⬇ Скачать GameBoost-Setup.exe](../../releases/latest)** · [Как установить](README-для-друзей.txt) · [💡 Предложить идею или сообщить об ошибке](../../issues/new/choose) · [English](#english)
+**[⬇ Скачать GulaFast-Setup.exe](../../releases/latest)** · [Как установить](README-для-друзей.txt) · [💡 Предложить идею или сообщить об ошибке](../../issues/new/choose) · [English](#english)
 
 </div>
 
@@ -25,6 +25,10 @@
 | ![Анализ ПК](docs/screenshots/analyze.png) | ![Кастомизация](docs/screenshots/customize.png) |
 | **Тест ПК: оценка и что заменить** | **Пойдёт ли игра** |
 | ![Тест ПК](docs/screenshots/pc-test.png) | ![Пойдёт ли игра](docs/screenshots/can-run.png) |
+| **Настройки: 5 тем и звуки** | |
+| ![Настройки](docs/screenshots/settings.png) | |
+
+> Раньше программа называлась GameBoost. При обновлении игры и настройки переносятся сами.
 
 ## Что умеет
 
@@ -34,8 +38,9 @@
 - **Точный FPS, как в Fraps.** Счёт идёт по моментам вывода кадров, цифры обновляются раз в секунду. Точность можно проверить кнопкой во вкладке «Оверлей»: на ПК автора расхождение не больше 0,2%.
 - **Моды.** Ставит моды с Nexus Mods по кнопке «Mod Manager Download». Моды можно включать и выключать, есть резервные копии.
 - **Анализ ПК.** Показывает тяжёлые процессы и автозагрузку, проверяет систему. Все изменения возвращаются кнопкой «Вернуть как было».
-- **Тест ПК.** Нагружает процессор и видеокарту (качество 720p или 1080p) и следит за температурой, проверяет скорость памяти и диска и стабильность под нагрузкой: держатся ли частоты, нет ли перегрева. При опасной температуре тест останавливается сам. В итоге — оценка в баллах и советы: что стоит заменить, о чём задуматься, что в порядке.
+- **Тест ПК.** Нагружает процессор (с живыми графиками) и видеокарту на весь экран (3D-сцена, качество 720p или 1080p) и следит за температурой, проверяет скорость памяти и диска и стабильность под нагрузкой: держатся ли частоты, нет ли перегрева. При опасной температуре тест останавливается сам. В итоге — оценка в баллах и советы: что стоит заменить, о чём задуматься, что в порядке.
 - **Пойдёт ли игра.** Для каждой установленной игры показывает, потянет ли её компьютер и сколько примерно будет FPS на разных настройках. Данные — с [technical.city](https://technical.city/ru/can-i-run-it); если игры там нет, берутся требования из Steam (оценка приблизительная).
+- **Настройки.** Шестерёнка рядом с названием: 5 тем оформления (классическая, чёрно-красная, жёлто-белая, жёлто-чёрная, сине-фиолетовая), мягкие звуки нажатий с выбором и громкостью, путь установки.
 - **Кастомизация.** Меняет панель задач: расположение, цвет, прозрачность. **Заряд беспроводной мышки и наушников** выводится значком у часов.
 
 ### Заряд мышки и наушников
@@ -54,9 +59,9 @@
 - **Весь исходный код открыт** и лежит в этом репозитории. Его можно прочитать и собрать самому (см. «Сборка»).
 - Без рекламы и без сбора данных. В интернет программа ходит только за обложками и скриншотами игр (Steam), за модами (Nexus, если вы сами подключили), во вкладке «Пойдёт игра» — на technical.city (отправляются только модели процессора и видеокарты и объём памяти) и для проверки связи.
 - Цифровой подписи у программы нет: она стоит сотни долларов в год. Поэтому Windows может показать предупреждение SmartScreen («Подробнее» → «Выполнить в любом случае»), а «Интеллектуальное управление приложениями» может программу заблокировать. Что с этим делать, по шагам написано в [инструкции по установке](README-для-друзей.txt).
-- Можно убедиться, что вы скачали тот самый файл. SHA-256 установщика **v2.19**:
-  `abdb7e591d485c3bddd5527e50dd6e22c448d313898f93ba7ec47a6f741ee386`
-  Проверить свой файл: в PowerShell выполните `Get-FileHash GameBoost-Setup.exe`. Тот же хэш можно вставить в поиск на [VirusTotal](https://www.virustotal.com/gui/search/abdb7e591d485c3bddd5527e50dd6e22c448d313898f93ba7ec47a6f741ee386).
+- Можно убедиться, что вы скачали тот самый файл. SHA-256 установщика **v3.0**:
+  `e6b1b049ab041d9ae2c8a9c7e53b664975d04bde54e68fb688044296c30a510f`
+  Проверить свой файл: в PowerShell выполните `Get-FileHash GulaFast-Setup.exe`. Тот же хэш можно вставить в поиск на [VirusTotal](https://www.virustotal.com/gui/search/e6b1b049ab041d9ae2c8a9c7e53b664975d04bde54e68fb688044296c30a510f).
 - Права администратора нужны только службе-помощнику, которая управляет железом: вентиляторами, частотами и счётчиком FPS. Windows спрашивает разрешение один раз.
 
 ## Сборка
@@ -67,7 +72,7 @@ Visual Studio не нужна. Собирает компилятор C#, кот�
 powershell -ExecutionPolicy Bypass -File build.ps1
 ```
 
-Скрипт собирает `GameBoost.exe`, службу-помощник `GameBoostHelper.exe`, а в папку `dist\` кладёт установщик и архив для отправки.
+Скрипт собирает `GulaFast.exe`, службу-помощник `GulaFastHelper.exe`, а в папку `dist\` кладёт установщик и архив для отправки.
 
 ## Как устроено
 
@@ -79,16 +84,17 @@ powershell -ExecutionPolicy Bypass -File build.ps1
   - `Etw.cs`: счётчик FPS (события Present через ETW).
   - `FpsBench.cs`: проверка точности FPS.
   - `Battery.cs`, `Hid.cs`, `Headset.cs`: заряд мышки и наушников.
+  - `Render.cs`: общее окно и 3D-сцены полноэкранных тестов; `SettingsPage.cs`, `Sounds.cs`: настройки и звуки.
   - `PcTest.cs`, `PcTestPage.cs`: «Тест ПК» (каждый тест — отдельный процесс `--pctest`), `Hardware.cs`: определение железа.
   - `CanRun.cs`, `CanRunPage.cs`: «Пойдёт ли игра».
-- `setup/Setup.cs`: установщик. Внутри него лежат `GameBoost.exe` и `GameBoostHelper.exe`.
-- Настройки пользователя хранятся в `%APPDATA%\GameBoost`.
+- `setup/Setup.cs`: установщик. Внутри него лежат `GulaFast.exe` и `GulaFastHelper.exe`.
+- Настройки пользователя хранятся в `%APPDATA%\GulaFast`.
 
 ---
 
 ## English
 
-**GameBoost** is a free, open-source game booster for **Windows 10 and 11**. The interface is in Russian.
+**Gula Fast** is a free, open-source game booster for **Windows 10 and 11**. The interface is in Russian.
 
 - **Launch games with PC optimization.** Before a game starts it closes background apps, switches the power plan and sets CPU/GPU limits and fan curves. Everything is restored when you quit. Steam games are detected automatically.
 - **Accurate FPS overlay**, measured the way Fraps does it: Present-call timing via ETW, updated once per second. It shows 1% low, frame time, CPU/GPU load and temperatures. Nothing is injected into the game, so it is safe for anti-cheat. A built-in **FPS accuracy test** renders a DirectX 11 window at exact rates and compares the counter with ground truth: error is ≤ 0.2% on the author's PC.

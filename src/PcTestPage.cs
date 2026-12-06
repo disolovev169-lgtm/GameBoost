@@ -1,4 +1,4 @@
-// GameBoost — вкладка «Тест ПК»: нагрузочные тесты, температуры и стабильность под нагрузкой, оценка в баллах и советы по замене деталей.
+// Gula Fast — вкладка «Тест ПК»: нагрузочные тесты, температуры и стабильность под нагрузкой, оценка в баллах и советы по замене деталей.
 using System;
 using System.Collections.Generic;
 using System.Globalization;
@@ -17,6 +17,7 @@ namespace GameBoost
     class TestRun
     {
         public long When;
+        public int Ver;        // 2 — новая сцена теста видеокарты (Gula Fast 3.0); у старых результатов 0
         public string Hw;
         public Dictionary<string, double> V = new Dictionary<string, double>();   // cpu1, cpuN, gpufps, gpures, memcopy, memlat, diskread, diskwrite, disk4k
         public string GpuName, DiskDrive;
@@ -28,10 +29,11 @@ namespace GameBoost
 
     static class PcScore
     {
-        // Шкала GameBoost: 1000 баллов — игровой ноутбук 2021 года (Core i5-11400H, GeForce RTX 3050 Laptop 4 ГБ, 16 ГБ DDR4-3200 в два канала, NVMe SSD).
+        // Шкала Gula Fast: 1000 баллов — игровой ноутбук 2021 года (Core i5-11400H, GeForce RTX 3050 Laptop 4 ГБ, 16 ГБ DDR4-3200 в два канала, NVMe SSD).
         // Это значения этих тестов на нём; больше — быстрее во столько же раз.
-        public const double Cpu1 = 6850, CpuN = 65700, Gpu720 = 329, Gpu1080 = 148, MemCopy = 19.2, MemLat = 108, DiskRead = 2430, Disk4k = 12850;
-        public const string Scale = "1000 баллов — игровой ноутбук 2021 года (Core i5-11400H, RTX 3050 Laptop, 16 ГБ DDR4-3200, NVMe SSD). Это шкала GameBoost, а не других бенчмарков.";
+        public const double Cpu1 = 6850, CpuN = 65700, Gpu720 = 482, Gpu1080 = 225, MemCopy = 19.2, MemLat = 108, DiskRead = 2430, Disk4k = 12850;
+        const double OldGpu720 = 329, OldGpu1080 = 148;   // сцена теста видеокарты до версии 3.0 — для старых сохранённых результатов
+        public const string Scale = "1000 баллов — игровой ноутбук 2021 года (Core i5-11400H, RTX 3050 Laptop, 16 ГБ DDR4-3200, NVMe SSD). Это шкала Gula Fast, а не других бенчмарков.";
 
         static double G(TestRun r, string k) { double v; return r.V.TryGetValue(k, out v) ? v : -1; }
 
@@ -39,7 +41,8 @@ namespace GameBoost
         public static int GpuPts(TestRun r)
         {
             double f = G(r, "gpufps"), res = G(r, "gpures");
-            return f <= 0 ? -1 : (int)Math.Round(1000 * f / (res >= 1080 ? Gpu1080 : Gpu720));
+            bool v2 = r.Ver >= 2;
+            return f <= 0 ? -1 : (int)Math.Round(1000 * f / (res >= 1080 ? (v2 ? Gpu1080 : OldGpu1080) : (v2 ? Gpu720 : OldGpu720)));
         }
         public static int RamPts(TestRun r) { double c = G(r, "memcopy"), l = G(r, "memlat"); return c <= 0 || l <= 0 ? -1 : (int)Math.Round(1000 * (0.7 * c / MemCopy + 0.3 * MemLat / l)); }
         public static int DiskPts(TestRun r) { double a = G(r, "diskread"), b = G(r, "disk4k"); return a <= 0 || b <= 0 ? -1 : (int)Math.Round(1000 * (0.5 * a / DiskRead + 0.5 * b / Disk4k)); }
@@ -155,6 +158,10 @@ namespace GameBoost
           <DockPanel><TextBlock x:Name='LiveSec' DockPanel.Dock='Right' Foreground='{StaticResource Muted}'/><TextBlock x:Name='LiveStep' FontWeight='SemiBold' FontSize='14'/></DockPanel>
           <ProgressBar x:Name='LiveBar' Height='6' Margin='0,10,0,12' Maximum='1' Foreground='{StaticResource Accent}' Background='{StaticResource Surface2}' BorderThickness='0'/>
           <UniformGrid x:Name='LiveTiles' Columns='5'/>
+          <WrapPanel x:Name='GraphLegend' Margin='0,14,0,6'/>
+          <Border Height='190' CornerRadius='10' Background='{StaticResource Surface2}' ClipToBounds='True'>
+            <Grid x:Name='GraphHost' Margin='10'/>
+          </Border>
         </StackPanel>
       </Border>
 
@@ -165,7 +172,7 @@ namespace GameBoost
             <DockPanel>
               <StackPanel DockPanel.Dock='Left' Margin='0,0,24,0'>
                 <TextBlock x:Name='Total' FontFamily='{StaticResource Display}' FontSize='44' FontWeight='Bold' Foreground='{StaticResource Accent}'/>
-                <TextBlock Text='баллов GameBoost' Foreground='{StaticResource Muted}' FontSize='12'/>
+                <TextBlock Text='баллов Gula Fast' Foreground='{StaticResource Muted}' FontSize='12'/>
               </StackPanel>
               <StackPanel VerticalAlignment='Center'>
                 <TextBlock x:Name='TotalLabel' FontSize='18' FontWeight='SemiBold'/>
@@ -199,6 +206,8 @@ namespace GameBoost
         volatile bool running, cancel;
         System.Diagnostics.Process child;
         readonly Dictionary<string, TextBlock> tiles = new Dictionary<string, TextBlock>();
+        // живой график под нагрузкой (как в AIDA64): загрузка, температура и частота процессора по секундам
+        readonly List<double[]> hist = new List<double[]>();   // загрузка %, °C, МГц, GPU °C, GPU загрузка %
 
         // предел температуры: тест останавливается сам (переменная GAMEBOOST_TEST_TEMP_LIMIT — для проверки защиты)
         static int CpuLimit { get { int v; return int.TryParse(Environment.GetEnvironmentVariable("GAMEBOOST_TEST_TEMP_LIMIT"), out v) ? v : 98; } }
@@ -271,7 +280,7 @@ namespace GameBoost
             log("▶ Тест ПК: " + string.Join(", ", steps) + ", " + myDur + " с, " + myRes + "p");
             new Thread(() =>
             {
-                var r = new TestRun { When = DateTime.Now.Ticks };
+                var r = new TestRun { When = DateTime.Now.Ticks, Ver = 2 };
                 var h = Hardware.Get(); r.Hw = h.Summary;
                 Agent.TryQuiet();   // температура процессора — через службу-помощник (без вопросов Windows)
                 for (int i = 0; i < steps.Count && !cancel; i++)
@@ -311,16 +320,19 @@ namespace GameBoost
             var sw = System.Diagnostics.Stopwatch.StartNew();
             bool stress = kind == "cpu" || kind == "gpu";
             Stab st = stress ? new Stab() : null;
+            lock (hist) hist.Clear();
             double lastScore = -1; int seenS = 0;
             while (!child.HasExited)
             {
                 Thread.Sleep(1000);
-                int ct = -1, cm = -1, gt = -1, gm = -1;
+                int ct = -1, cm = -1, gt = -1, gm = -1, cl = -1, gl = -1;
                 if (stress)
                 {
                     try { var a = (Agent.Connected ? Agent.Send("SENSORS") ?? "" : "").Split(';'); if (a.Length > 0) int.TryParse(a[0], out ct); } catch { }
                     try { cm = SysInfo.CpuMhz(); } catch { }
-                    try { var g = Nvml.Read(); gt = g.Temp; gm = g.Mhz; } catch { }
+                    try { cl = SysInfo.CpuLoad(); } catch { }
+                    try { var g = Nvml.Read(); gt = g.Temp; gm = g.Mhz; gl = g.Load; } catch { }
+                    lock (hist) hist.Add(new double[] { cl, ct, cm, gt, gl });
                 }
                 var lines = ReadLines(file);
                 foreach (var l in lines.Skip(seenS)) { var p = l.Split('|'); double v; if (p[0] == "s" && p.Length >= 3 && double.TryParse(p[2], NumberStyles.Float, CultureInfo.InvariantCulture, out v)) lastScore = v; }
@@ -339,6 +351,7 @@ namespace GameBoost
                     tiles["GPU °C"].Text = gt2 > 0 ? gt2 + "°" : "—"; tiles["GPU °C"].Foreground = new SolidColorBrush(OverlayView.Temp(gt2));
                     tiles["GPU МГц"].Text = gm2 > 0 ? gm2.ToString() : "—";
                     tiles["Сейчас"].Text = ls < 0 ? "…" : kind == "gpu" ? ((int)ls) + " FPS" : kind == "cpu" ? (ls / 1000).ToString("0.0", CultureInfo.InvariantCulture) + "k/с" : "…";
+                    if (stress) DrawGraph(kind);
                 });
                 // защита от перегрева
                 if (stress && ((ct > 0 && ct >= CpuLimit) || (gt > 0 && gt >= GpuLimit)))
@@ -365,6 +378,36 @@ namespace GameBoost
                 else if (p[0] == "err" && p.Length >= 2) r.Skipped.Add(title + ": " + p[1]);
             }
             if (stress) { Analyze(st, samples, kind); if (kind == "cpu") r.Cpu = st; else r.Gpu = st; }
+        }
+
+        /// Живой график: линии по секундам. Процессор — загрузка (%), температура (°C) и частота (МГц, по своей шкале);
+        /// видеокарта — её загрузка и температура (видно, если окно теста свернуть).
+        void DrawGraph(string kind)
+        {
+            var host = F<Grid>("GraphHost"); var legend = F<WrapPanel>("GraphLegend");
+            List<double[]> h; lock (hist) h = hist.ToList();
+            host.Children.Clear(); legend.Children.Clear();
+            double w = host.ActualWidth, ht = host.ActualHeight;
+            if (w < 20 || ht < 20) return;
+            for (int i = 1; i < 4; i++) host.Children.Add(new System.Windows.Shapes.Line { X1 = 0, X2 = w, Y1 = ht * i / 4, Y2 = ht * i / 4, Stroke = (Brush)R["Stroke"], StrokeThickness = 1 });
+            bool cpu = kind == "cpu";
+            double maxMhz = Math.Max(1000, h.Count > 0 ? h.Max(x => x[2]) * 1.1 : 1000);
+            var lines = cpu
+                ? new[] { Tuple.Create(0, "Загрузка CPU", "%", 100.0, Theme.AccentColor), Tuple.Create(1, "Температура CPU", "°", 100.0, Color.FromRgb(0xFF, 0x5D, 0x62)), Tuple.Create(2, "Частота CPU", " МГц", maxMhz, (Color)ColorConverter.ConvertFromString("#9AA1B2")) }
+                : new[] { Tuple.Create(4, "Загрузка GPU", "%", 100.0, Theme.AccentColor), Tuple.Create(3, "Температура GPU", "°", 100.0, Color.FromRgb(0xFF, 0x5D, 0x62)) };
+            int span = Math.Max(30, (cpu ? 0 : 0) + h.Count);
+            foreach (var l in lines)
+            {
+                var pts = new PointCollection();
+                for (int i = 0; i < h.Count; i++) { var v = h[i][l.Item1]; if (v < 0) continue; pts.Add(new Point(w * i / Math.Max(1, span - 1), ht - ht * Math.Min(1, v / l.Item4))); }
+                var br = new SolidColorBrush(l.Item5);
+                if (pts.Count > 1) host.Children.Add(new System.Windows.Shapes.Polyline { Points = pts, Stroke = br, StrokeThickness = 2.2, StrokeLineJoin = PenLineJoin.Round });
+                var last = h.Where(x => x[l.Item1] >= 0).Select(x => x[l.Item1]).LastOrDefault();
+                var sp = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 0, 18, 0) };
+                sp.Children.Add(new Border { Width = 12, Height = 4, CornerRadius = new CornerRadius(2), Background = br, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 6, 0) });
+                sp.Children.Add(new TextBlock { Text = l.Item2 + (last > 0 ? ": " + Math.Round(last) + l.Item3 : ": —"), FontSize = 12, Foreground = br });
+                legend.Children.Add(sp);
+            }
         }
 
         static List<string> ReadLines(string file)
@@ -494,7 +537,7 @@ namespace GameBoost
             Action paint = () =>
             {
                 bool on = sw.IsChecked == true;
-                card.BorderBrush = on ? new SolidColorBrush(Color.FromArgb(0x70, 0x3D, 0xDC, 0x84)) : (Brush)R["Stroke"];
+                card.BorderBrush = on ? new SolidColorBrush(Theme.AccentA(0x70)) : (Brush)R["Stroke"];
                 ic.Background = on ? (Brush)R["AccentSoft"] : (Brush)R["Surface2"]; g.Foreground = on ? (Brush)R["Accent"] : (Brush)R["Muted"];
             };
             sw.IsChecked = get(); paint();

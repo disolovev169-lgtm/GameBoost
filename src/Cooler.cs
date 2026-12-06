@@ -1,4 +1,4 @@
-﻿// GameBoost — MSI Cooler Boost (вентиляторы на максимум) через официальный WMI-интерфейс MSI_ACPI.
+﻿// Gula Fast — MSI Cooler Boost (вентиляторы на максимум) через официальный WMI-интерфейс MSI_ACPI.
 // Регистр EC 0x98, бит 7 — так же делает MSI Center (лог: "set_IsCoolerBoost sData(98,..)").
 // Запись в EC требует прав администратора: при включении и при возврате Windows показывает запрос UAC.
 using System;
@@ -123,7 +123,7 @@ namespace GameBoost
         }
 
         /// «Подпись» контроллера, проверенная на MSI GF63 Thin 11UC: режим вентиляторов 0x0D/0x4D/0x8D и 0x98 = 0x06/0x86.
-        /// На других моделях адреса могут значить другое — тогда GameBoost ничего не читает и не пишет.
+        /// На других моделях адреса могут значить другое — тогда Gula Fast ничего не читает и не пишет.
         static bool Compatible(ManagementObject a)
         {
             int d4 = Read(a, FanMode), cb = Read(a, Reg);

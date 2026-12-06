@@ -1,4 +1,4 @@
-﻿// GameBoost — главное окно (WPF, разметка собирается из строки XAML во время запуска)
+﻿// Gula Fast — главное окно (WPF, разметка собирается из строки XAML во время запуска)
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -46,7 +46,7 @@ namespace GameBoost
     {
         const string MainXaml = @"
 <Window " + Theme.NS + @" xmlns:shell='clr-namespace:System.Windows.Shell;assembly=PresentationFramework'
-  Title='GameBoost' Width='1200' Height='800' MinWidth='1020' MinHeight='680' WindowStartupLocation='CenterScreen'
+  Title='Gula Fast' Width='1200' Height='800' MinWidth='1020' MinHeight='680' WindowStartupLocation='CenterScreen'
   Background='{StaticResource Bg}' Foreground='{StaticResource Text}' FontFamily='{StaticResource UI}' FontSize='13'
   WindowStyle='None' ResizeMode='CanResize' UseLayoutRounding='True' SnapsToDevicePixels='True'>
   <shell:WindowChrome.WindowChrome>
@@ -58,13 +58,21 @@ namespace GameBoost
     <!-- ============ Боковая панель ============ -->
     <Border Background='{StaticResource Surface}' BorderBrush='{StaticResource Stroke}' BorderThickness='0,0,1,0'>
       <DockPanel Margin='14,12,14,14'>
-        <StackPanel DockPanel.Dock='Top' Orientation='Horizontal' Height='40' Margin='6,0,0,12'>
-          <Border Width='30' Height='30' CornerRadius='9' Background='{StaticResource AccentGrad}'>
-            <TextBlock Text='&#xE945;' FontFamily='{StaticResource Icons}' FontSize='15' Foreground='{StaticResource OnAccent}' HorizontalAlignment='Center' VerticalAlignment='Center'/>
-          </Border>
-          <TextBlock Text='GAME' FontFamily='{StaticResource Display}' FontWeight='Bold' FontSize='17' Margin='11,0,0,0' VerticalAlignment='Center'/>
-          <TextBlock Text='BOOST' FontFamily='{StaticResource Display}' FontWeight='Bold' FontSize='17' Foreground='{StaticResource Accent}' VerticalAlignment='Center'/>
+        <DockPanel DockPanel.Dock='Top' Height='40' Margin='6,0,0,12'>
+        <Button x:Name='BtnSettings' DockPanel.Dock='Right' Style='{StaticResource IconBtn}' Width='36' Height='36' ToolTip='Настройки' VerticalAlignment='Center'>
+          <TextBlock Text='&#xE713;' FontFamily='{StaticResource Icons}' FontSize='15'/>
+        </Button>
+        <StackPanel Orientation='Horizontal'>
+          <Grid Width='30' Height='30'>
+            <Border x:Name='AppLogoBox' CornerRadius='9' Background='{StaticResource AccentGrad}'>
+              <TextBlock Text='&#xE945;' FontFamily='{StaticResource Icons}' FontSize='15' Foreground='{StaticResource OnAccent}' HorizontalAlignment='Center' VerticalAlignment='Center'/>
+            </Border>
+            <Image x:Name='AppLogoImg' Stretch='Uniform'/>
+          </Grid>
+          <TextBlock Text='GULA' FontFamily='{StaticResource Display}' FontWeight='Bold' FontSize='17' Margin='11,0,0,0' VerticalAlignment='Center'/>
+          <TextBlock Text='FAST' FontFamily='{StaticResource Display}' FontWeight='Bold' FontSize='17' Foreground='{StaticResource Accent}' VerticalAlignment='Center'/>
         </StackPanel>
+        </DockPanel>
         <Grid DockPanel.Dock='Top' Margin='0,0,0,14'>
           <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width='6'/><ColumnDefinition/></Grid.ColumnDefinitions>
           <Grid.RowDefinitions><RowDefinition/><RowDefinition Height='6'/><RowDefinition/><RowDefinition Height='6'/><RowDefinition/><RowDefinition Height='6'/><RowDefinition/></Grid.RowDefinitions>
@@ -216,6 +224,7 @@ namespace GameBoost
     <Grid x:Name='CustomHost' Grid.Column='1' Visibility='Collapsed'/>
     <Grid x:Name='TestHost' Grid.Column='1' Visibility='Collapsed'/>
     <Grid x:Name='CanRunHost' Grid.Column='1' Visibility='Collapsed'/>
+    <Grid x:Name='SettingsHost' Grid.Column='1' Visibility='Collapsed'/>
 
     <StackPanel Grid.Column='1' Orientation='Horizontal' HorizontalAlignment='Right' VerticalAlignment='Top' Panel.ZIndex='20'>
       <Button x:Name='BtnMin' Style='{StaticResource ChromeBtn}' Content='&#xE921;' shell:WindowChrome.IsHitTestVisibleInChrome='True' ToolTip='Свернуть'/>
@@ -257,6 +266,7 @@ namespace GameBoost
         CustomizePage customPage;
         RadioButton NavCustom; Grid CustomHost;
         RadioButton NavTest, NavCanRun; Grid TestHost, CanRunHost; PcTestPage testPage; CanRunPage canRunPage;
+        Grid SettingsHost; SettingsPage settingsPage;
         ModsPage modsPage;
         PerfPage perf;
         OverlayPage overlayPage;
@@ -265,7 +275,7 @@ namespace GameBoost
 
         public MainWindow()
         {
-            W = (Window)XamlReader.Parse(MainXaml);
+            W = (Window)XamlReader.Parse(Theme.Fix(MainXaml));
             Root = F<Grid>("Root"); Games = F<ListBox>("Games"); Search = F<TextBox>("Search"); Count = F<TextBlock>("Count");
             TitleText = F<TextBlock>("TitleText"); PathText = F<TextBlock>("PathText"); SourceText = F<TextBlock>("SourceText"); SourceGlyph = F<TextBlock>("SourceGlyph");
             RunText = F<TextBlock>("RunText"); NetMs = F<TextBlock>("NetMs"); NetInfo = F<TextBlock>("NetInfo"); NetHints = F<TextBlock>("NetHints"); NetBadgeText = F<TextBlock>("NetBadgeText");
@@ -335,7 +345,10 @@ namespace GameBoost
             NavCanRun = F<RadioButton>("NavCanRun"); CanRunHost = F<Grid>("CanRunHost");
             NavCanRun.Content = NavText("", "Пойдёт игра");
             NavCanRun.Checked += (s, e) => ShowPage(7);
-            // остальные вкладки и окно оверлея собираются ПОСЛЕ показа окна — так GameBoost открывается быстрее
+            SettingsHost = F<Grid>("SettingsHost");
+            F<Button>("BtnSettings").Click += (s, e) => OpenSettings();
+            try { var logo = Branding.LogoImage(); if (logo != null) { F<Image>("AppLogoImg").Source = logo; F<Border>("AppLogoBox").Visibility = Visibility.Collapsed; } } catch { }
+            // остальные вкладки и окно оверлея собираются ПОСЛЕ показа окна — так Gula Fast открывается быстрее
             // (если на вкладку нажали раньше — она соберётся сразу, см. EnsurePage)
             W.ContentRendered += (s, e) =>
             {
@@ -371,15 +384,15 @@ namespace GameBoost
             // Steam сканируем сами только при самом первом запуске (файла со списком ещё нет вообще)
             if (!Store.GamesFileExists) W.Loaded += (s, e) => FindSteam(false);
             WatchGamesFile();
-            Log("GameBoost готов. Выберите игру и нажмите «Играть».");
+            Log("Gula Fast готов. Выберите игру и нажмите «Играть».");
             Boost.RecoverInterrupted(Log);
 
             // закрытие окна посреди игры: сначала вернуть настройки (раньше они так и оставались изменёнными)
             W.Closing += (s, e) =>
             {
                 if (!running || playThread == null) return;
-                var ans = MessageBox.Show(W, "Игра ещё идёт.\n\nЕсли закрыть GameBoost, оптимизация выключится и настройки вернутся как были. Сама игра продолжит работать.\n\nЗакрыть GameBoost?",
-                    "GameBoost", MessageBoxButton.YesNo, MessageBoxImage.Question);
+                var ans = MessageBox.Show(W, "Игра ещё идёт.\n\nЕсли закрыть Gula Fast, оптимизация выключится и настройки вернутся как были. Сама игра продолжит работать.\n\nЗакрыть Gula Fast?",
+                    "Gula Fast", MessageBoxButton.YesNo, MessageBoxImage.Question);
                 if (ans != MessageBoxResult.Yes) { e.Cancel = true; return; }
                 W.Cursor = Cursors.Wait; closing = true;
                 Boost.RequestStop();
@@ -404,7 +417,7 @@ namespace GameBoost
         FileSystemWatcher gamesWatcher;
         DispatcherTimer gamesReload;
 
-        /// Если список игр изменил другой процесс GameBoost — подхватываем новые игры, ничего не удаляя.
+        /// Если список игр изменил другой процесс Gula Fast — подхватываем новые игры, ничего не удаляя.
         void WatchGamesFile()
         {
             try
@@ -459,6 +472,10 @@ namespace GameBoost
                     if (testPage != null) return;
                     testPage = new PcTestPage(W, t, Log); TestHost.Children.Add(testPage.Root);
                     break;
+                case 8:
+                    if (settingsPage != null) return;
+                    settingsPage = new SettingsPage(W, t); SettingsHost.Children.Add(settingsPage.Root);
+                    break;
                 case 7:
                     if (canRunPage != null) return;
                     canRunPage = new CanRunPage(W, t); CanRunHost.Children.Add(canRunPage.Root);
@@ -468,7 +485,7 @@ namespace GameBoost
 
         void ShowPage(int page)
         {
-            var pages = new UIElement[] { GamePage, PerfHost, OverlayHost, ModsHost, AnalyzeHost, CustomHost, TestHost, CanRunHost };
+            var pages = new UIElement[] { GamePage, PerfHost, OverlayHost, ModsHost, AnalyzeHost, CustomHost, TestHost, CanRunHost, SettingsHost };
             EnsurePage(page);
             if (page == 3) modsPage.SetGame(cur);
             if (page == 2) overlayPage.SetGame(cur);
@@ -496,12 +513,18 @@ namespace GameBoost
         }
         public void OpenMods() { NavMods.IsChecked = true; }
         public void OpenAnalyze() { NavAnalyze.IsChecked = true; }
+        /// Настройки — не вкладка меню: снимаем выделение со всех вкладок (иначе повторный щелчок по ней не сработает).
+        public void OpenSettings()
+        {
+            foreach (var rb in new[] { NavGames, NavPerf, NavOverlay, NavMods, NavAnalyze, NavCustom, NavTest, NavCanRun }) rb.IsChecked = false;
+            ShowPage(8);
+        }
         public void OpenTest(bool scrollEnd = false)
         {
             NavTest.IsChecked = true;
             if (scrollEnd) W.Dispatcher.BeginInvoke(new Action(() => { var sv = FindScroll(testPage.Root); if (sv != null) sv.ScrollToEnd(); }), DispatcherPriority.ContextIdle);
         }
-        public void OpenCanRun() { NavCanRun.IsChecked = true; }
+        public void OpenCanRun(string search = null) { NavCanRun.IsChecked = true; if (search != null) canRunPage.CheckAny(search); }
         public void OpenCustom(bool scrollEnd = false)
         {
             NavCustom.IsChecked = true;
@@ -596,7 +619,7 @@ namespace GameBoost
         {
             bool on = o.Sw.IsChecked == true;
             var accent = (Brush)Application.Current.Resources["Accent"];
-            o.Card.BorderBrush = on ? new SolidColorBrush(Color.FromArgb(0x70, 0x3D, 0xDC, 0x84)) : (Brush)Application.Current.Resources["Stroke"];
+            o.Card.BorderBrush = on ? new SolidColorBrush(Theme.AccentA(0x70)) : (Brush)Application.Current.Resources["Stroke"];
             o.IconBox.Background = on ? (Brush)Application.Current.Resources["AccentSoft"] : (Brush)Application.Current.Resources["Surface2"];
             ((TextBlock)o.Card.FindName("G")).Foreground = on ? accent : (Brush)Application.Current.Resources["Muted"];
             if (loading || cur == null) return;

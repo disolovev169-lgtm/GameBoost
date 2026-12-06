@@ -1,4 +1,4 @@
-﻿// GameBoost — страница «Производительность»: датчики, режимы Эко/Баланс/Игра/Свой, тонкая настройка.
+﻿// Gula Fast — страница «Производительность»: датчики, режимы Эко/Баланс/Игра/Свой, тонкая настройка.
 using System;
 using System.Collections.Generic;
 using System.Globalization;
@@ -33,7 +33,7 @@ namespace GameBoost
           <StackPanel VerticalAlignment='Center' Margin='0,0,14,0'>
             <TextBlock Text='Разрешите управление железом — один раз' FontWeight='SemiBold' FontSize='13.5'/>
             <TextBlock Foreground='{StaticResource Muted}' TextWrapping='Wrap' Margin='0,2,0,0'
-              Text='Windows спросит подтверждение один раз: GameBoost установит свою службу-помощника, и больше спрашивать не будет. Убрать разрешение можно кнопкой внизу этой вкладки.'/>
+              Text='Windows спросит подтверждение один раз: Gula Fast установит свою службу-помощника, и больше спрашивать не будет. Убрать разрешение можно кнопкой внизу этой вкладки.'/>
           </StackPanel>
         </DockPanel>
       </Border>
@@ -71,7 +71,7 @@ namespace GameBoost
           <TextBlock Text='&#xE83F;' FontFamily='{StaticResource Icons}' Foreground='{StaticResource Accent}' FontSize='18' VerticalAlignment='Center' Margin='0,0,14,0'/>
           <StackPanel VerticalAlignment='Center'>
             <TextBlock Text='Автоматически по питанию' FontWeight='SemiBold' FontSize='13.5'/>
-            <TextBlock Foreground='{StaticResource Muted}' Text='Отключили зарядку — включается «Эко». Подключили — возвращается прежний режим. Работает, пока открыт GameBoost.' TextWrapping='Wrap' Margin='0,2,0,0'/>
+            <TextBlock Foreground='{StaticResource Muted}' Text='Отключили зарядку — включается «Эко». Подключили — возвращается прежний режим. Работает, пока открыт Gula Fast.' TextWrapping='Wrap' Margin='0,2,0,0'/>
           </StackPanel>
         </DockPanel>
       </Border>
@@ -132,7 +132,7 @@ namespace GameBoost
             BtnReset.Click += (s, e) => { Profiles.Reset(editId); Edit(editId); dirty = true; UpdateApplyBtn(); toast("", "Настройки режима «" + Profiles.Get(editId).Name + "» сброшены к стандартным", false); };
             BtnDefaults.Click += (s, e) => RestoreDefaults();
             var BtnRevoke = (Button)Root.FindName("BtnRevoke");
-            BtnRevoke.ToolTip = "Удалит службу GameBoost Helper. Потом при управлении железом Windows снова спросит разрешение.";
+            BtnRevoke.ToolTip = "Удалит службу Gula Fast Helper. Потом при управлении железом Windows снова спросит разрешение.";
             BtnRevoke.Click += (s, e) =>
             {
                 BtnRevoke.IsEnabled = false;
@@ -142,7 +142,7 @@ namespace GameBoost
                     W.Dispatcher.BeginInvoke(new Action(() =>
                     {
                         BtnRevoke.IsEnabled = true; UpdateAgentUi();
-                        toast(ok ? "" : "", ok ? "Постоянное разрешение убрано — служба GameBoost Helper удалена" : "Не удалось: Windows не дала разрешение", !ok);
+                        toast(ok ? "" : "", ok ? "Постоянное разрешение убрано — служба Gula Fast Helper удалена" : "Не удалось: Windows не дала разрешение", !ok);
                     }));
                 }) { IsBackground = true }.Start();
             };
@@ -286,7 +286,7 @@ namespace GameBoost
             foreach (var kv in modeCards)
             {
                 bool sel = kv.Key == editId, act = kv.Key == active;
-                kv.Value.BorderBrush = sel ? (Brush)R["Accent"] : act ? new SolidColorBrush(Color.FromArgb(0x70, 0x3D, 0xDC, 0x84)) : (Brush)R["Stroke"];
+                kv.Value.BorderBrush = sel ? (Brush)R["Accent"] : act ? new SolidColorBrush(Theme.AccentA(0x70)) : (Brush)R["Stroke"];
                 kv.Value.BorderThickness = new Thickness(sel ? 2 : 1);
                 ((Border)kv.Value.FindName("Badge")).Visibility = act ? Visibility.Visible : Visibility.Collapsed;
                 ((Border)kv.Value.FindName("Ic")).Background = act || sel ? (Brush)R["AccentSoft"] : (Brush)R["Surface2"];

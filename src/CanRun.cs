@@ -1,4 +1,4 @@
-// GameBoost — «Пойдёт игра»: потянет ли этот ПК установленную игру.
+// Gula Fast — «Пойдёт игра»: потянет ли этот ПК установленную игру.
 // Источник — technical.city (раздел «Пойдет ли игра»): та же проверка, что на сайте, когда выбираешь своё железо.
 // На сайт уходят только модели процессора и видеокарты и объём памяти. Запросы — по одной игре, с паузой,
 // результат хранится 7 дней. Игры, которой нет на сайте, сравниваются по требованиям из Steam — приблизительно.
@@ -76,7 +76,7 @@ namespace GameBoost
                 {
                     var r = (HttpWebRequest)WebRequest.Create(url);
                     r.Timeout = 15000; r.ReadWriteTimeout = 20000;
-                    r.UserAgent = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) GameBoost/" + System.Reflection.Assembly.GetExecutingAssembly().GetName().Version.ToString(2) + " (+https://github.com/disolovev169-lgtm/GameBoost)";
+                    r.UserAgent = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) GulaFast/" + System.Reflection.Assembly.GetExecutingAssembly().GetName().Version.ToString(2) + " (+https://github.com/disolovev169-lgtm/GulaFast)";
                     r.AutomaticDecompression = DecompressionMethods.GZip | DecompressionMethods.Deflate;
                     if (post != null)
                     {
@@ -186,6 +186,9 @@ namespace GameBoost
             return null;
         }
 
+        /// Поиск любой игры на сайте (для строки поиска во вкладке).
+        public static List<string> SearchGames(string query) { return Select2("games", query, 10).Select(c => c.Label).ToList(); }
+
         public static void PickGame(string ourName, string siteName) { C.Picks[ourName] = siteName; C.Games.Remove(ourName); Save(); }
         /// «Проверить заново»: забыть вердикты (ручной выбор игр и железа сохраняется).
         public static void ClearVerdicts() { C.Games.Clear(); Save(); }
@@ -289,7 +292,7 @@ namespace GameBoost
             try
             {
                 var r = (HttpWebRequest)WebRequest.Create("https://store.steampowered.com/api/appdetails?appids=" + g.AppId + "&l=russian&cc=ru");
-                r.Timeout = 12000; r.UserAgent = "GameBoost";
+                r.Timeout = 12000; r.UserAgent = "GulaFast";
                 r.AutomaticDecompression = DecompressionMethods.GZip | DecompressionMethods.Deflate;
                 using (var resp = r.GetResponse()) using (var sr = new StreamReader(resp.GetResponseStream(), Encoding.UTF8)) txt = sr.ReadToEnd();
             }

@@ -1,4 +1,4 @@
-﻿// GameBoost — клиент Nexus Mods.
+﻿// Gula Fast — клиент Nexus Mods.
 //   • Просмотр (игры, моды, файлы) — публичный API v2 (GraphQL), ключ не нужен.
 //   • Скачивание — API v1 с личным ключом пользователя (Premium — напрямую, бесплатный аккаунт — по ссылке
 //     «Mod Manager Download» с сайта, как в Vortex / Mod Organizer).
@@ -44,8 +44,8 @@ namespace GameBoost
         {
             var r = (HttpWebRequest)WebRequest.Create(url);
             r.Method = method; r.Timeout = 20000; r.ReadWriteTimeout = 30000;
-            r.UserAgent = "GameBoost/" + AppVersion;
-            r.Headers["Application-Name"] = "GameBoost";
+            r.UserAgent = "GulaFast/" + AppVersion;
+            r.Headers["Application-Name"] = "GulaFast";
             r.Headers["Application-Version"] = AppVersion;
             r.AutomaticDecompression = DecompressionMethods.GZip | DecompressionMethods.Deflate;
             return r;

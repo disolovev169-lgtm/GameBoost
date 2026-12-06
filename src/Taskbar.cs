@@ -1,4 +1,4 @@
-﻿// GameBoost — настройки панели задач Windows (вкладка «Кастомизация»).
+﻿// Gula Fast — настройки панели задач Windows (вкладка «Кастомизация»).
 // Только штатные настройки Windows в разделе пользователя (HKCU): без прав администратора, без вмешательства в Проводник.
 // Перед первым изменением исходные значения сохраняются — кнопка «Вернуть как было» возвращает их.
 using System;
@@ -54,7 +54,7 @@ namespace GameBoost
         // ---------- «Вернуть как было» ----------
         static string UndoFile { get { return Path.Combine(Store.Dir, "taskbar-undo.cfg"); } }
 
-        /// Запомнить исходное значение (только самое первое — до любых изменений GameBoost).
+        /// Запомнить исходное значение (только самое первое — до любых изменений Gula Fast).
         static void Remember(string key, string name)
         {
             var id = key + "|" + name;
@@ -206,7 +206,7 @@ namespace GameBoost
         /// Переключить моды через службу-помощник (у неё есть права на HKLM). Windows один раз спросит разрешение, если помощник не установлен.
         public static void SetWin11Pos(string pos)
         {
-            if (!Agent.Ensure()) throw new Exception("нужно разрешение администратора (помощник GameBoost)");
+            if (!Agent.Ensure()) throw new Exception("нужно разрешение администратора (помощник Gula Fast)");
             var r = Agent.Send("TASKBAR|" + pos);
             if (r == null || !r.StartsWith("OK")) throw new Exception(r == null ? "помощник не отвечает" : r.Substring(r.IndexOf('|') + 1));
         }
@@ -335,7 +335,7 @@ namespace GameBoost
         }
     }
     /// TranslucentTB — бесплатная программа с открытым кодом из Microsoft Store: полностью прозрачная панель задач
-    /// (Windows 10 и 11). GameBoost её только ставит, запускает и меняет её режим в её же файле настроек.
+    /// (Windows 10 и 11). Gula Fast её только ставит, запускает и меняет её режим в её же файле настроек.
     static class Ttb
     {
         public const string Pfn = "28017CharlesMilette.TranslucentTB_v826wp6bftszj";
