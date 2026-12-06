@@ -25,8 +25,8 @@ using Microsoft.Win32;
 [assembly: AssemblyCompany("GameBoost")]
 [assembly: AssemblyCopyright("© 2026 GameBoost")]
 [assembly: AssemblyDescription("Установщик GameBoost")]
-[assembly: AssemblyVersion("2.18.0.0")]
-[assembly: AssemblyFileVersion("2.18.0.0")]
+[assembly: AssemblyVersion("2.19.0.0")]
+[assembly: AssemblyFileVersion("2.19.0.0")]
 
 namespace GameBoostSetup
 {
@@ -102,6 +102,12 @@ namespace GameBoostSetup
         /// Что нового: версия → список изменений.
         public static readonly KeyValuePair<Version, string[]>[] Changelog =
         {
+            new KeyValuePair<Version, string[]>(new Version(2, 19), new[] {
+                "Новая вкладка «Тест ПК»: нагрузка на процессор и видеокарту (720p или 1080p) с температурами, скорость памяти и диска",
+                "Стабильность под нагрузкой: держатся ли частоты, нет ли перегрева; тест сам останавливается при опасной температуре",
+                "Итоговая оценка ПК в баллах и советы: что стоит заменить, о чём задуматься, что в порядке (с учётом ноутбука)",
+                "Новая вкладка «Пойдёт игра»: потянет ли ПК каждую установленную игру и сколько будет FPS — по данным technical.city",
+                "Установщик сразу запрашивает все нужные разрешения — потом программа ничего не спрашивает" }),
             new KeyValuePair<Version, string[]>(new Version(2, 18), new[] {
                 "«Оверлей» → «Проверка точности FPS»: GameBoost сам проверяет свой счётчик",
                 "Тестовое окно DirectX 11 выводит кадры с точно заданной частотой (60, 144, 30 FPS и 60 с фризами), а GameBoost сравнивает с тем, что насчитал",
@@ -228,10 +234,11 @@ namespace GameBoostSetup
                 k.SetValue("NoRepair", 1, RegistryValueKind.DWord);
             }
 
-            // служба-помощник старой версии — обновляем сразу, чтобы программа потом ничего не спрашивала
-            if (updateService && ServiceOutdated)
+            // все разрешения — сразу при установке: служба-помощник (FPS, датчики, вентиляторы, режимы) ставится или обновляется сейчас,
+            // одним подтверждением Windows, чтобы программа потом ничего не спрашивала. Тихая установка (--silent) этот шаг пропускает.
+            if (updateService && (!ServiceInstalled || ServiceOutdated))
             {
-                step("Обновляю службу-помощника — подтвердите запрос Windows…");
+                step(ServiceInstalled ? "Обновляю службу-помощника — подтвердите запрос Windows…" : "Устанавливаю службу-помощника — подтвердите запрос Windows (один раз)…");
                 try
                 {
                     var p = Process.Start(new ProcessStartInfo(HelperExe, "--install " + WindowsIdentity.GetCurrent().User.Value) { Verb = "runas", UseShellExecute = true });
@@ -376,8 +383,9 @@ namespace GameBoostSetup
                     Feature(f, "", "Оверлей в игре", "FPS, 1% low, загрузка и температуры — каждый показатель отдельно");
                     Feature(f, "", "Моды с Nexus Mods", "Каталог, установка в один клик, выключение и удаление без следа");
                     Feature(f, "", "Всё возвращается само", "После игры настройки компьютера становятся как были");
+                    Feature(f, "", "Тест ПК и «Пойдёт игра»", "Оценка компьютера, советы по замене деталей и прогноз FPS в ваших играх");
                     SetGo("УСТАНОВИТЬ", "для этого пользователя Windows", "");
-                    Status.Text = "Папка: " + Installer.Dir;
+                    Status.Text = "Папка: " + Installer.Dir + "\nWindows один раз спросит разрешение для службы-помощника (FPS, датчики, вентиляторы) — больше программа ничего спрашивать не будет.";
                     break;
                 case Mode.Upgrade:
                     ver.Text = "Установлена " + I;
@@ -390,7 +398,7 @@ namespace GameBoostSetup
                     }
                     if (f.Children.Count == 0) { VersionHeader(f, N, true); Item(f, "Исправления и улучшения"); }
                     SetGo("ОБНОВИТЬ", I + " → " + N + "  ·  игры и настройки сохранятся", "");
-                    Status.Text = Installer.ServiceOutdated ? "Служба-помощник тоже обновится — Windows один раз спросит подтверждение." : "Ваши игры, режимы и настройки останутся на месте.";
+                    Status.Text = Installer.ServiceOutdated || !Installer.ServiceInstalled ? "Служба-помощник тоже обновится — Windows один раз спросит подтверждение, и больше программа ничего спрашивать не будет." : "Ваши игры, режимы и настройки останутся на месте.";
                     break;
                 case Mode.Same:
                     ver.Text = "Версия " + N;

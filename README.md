@@ -23,6 +23,8 @@
 | ![Оверлей](docs/screenshots/overlay.png) | ![Проверка точности FPS](docs/screenshots/fps-accuracy.png) |
 | **Анализ ПК** | **Кастомизация панели задач и заряд мышки/наушников** |
 | ![Анализ ПК](docs/screenshots/analyze.png) | ![Кастомизация](docs/screenshots/customize.png) |
+| **Тест ПК: оценка и что заменить** | **Пойдёт ли игра** |
+| ![Тест ПК](docs/screenshots/pc-test.png) | ![Пойдёт ли игра](docs/screenshots/can-run.png) |
 
 ## Что умеет
 
@@ -32,6 +34,8 @@
 - **Точный FPS, как в Fraps.** Счёт идёт по моментам вывода кадров, цифры обновляются раз в секунду. Точность можно проверить кнопкой во вкладке «Оверлей»: на ПК автора расхождение не больше 0,2%.
 - **Моды.** Ставит моды с Nexus Mods по кнопке «Mod Manager Download». Моды можно включать и выключать, есть резервные копии.
 - **Анализ ПК.** Показывает тяжёлые процессы и автозагрузку, проверяет систему. Все изменения возвращаются кнопкой «Вернуть как было».
+- **Тест ПК.** Нагружает процессор и видеокарту (качество 720p или 1080p) и следит за температурой, проверяет скорость памяти и диска и стабильность под нагрузкой: держатся ли частоты, нет ли перегрева. При опасной температуре тест останавливается сам. В итоге — оценка в баллах и советы: что стоит заменить, о чём задуматься, что в порядке.
+- **Пойдёт ли игра.** Для каждой установленной игры показывает, потянет ли её компьютер и сколько примерно будет FPS на разных настройках. Данные — с [technical.city](https://technical.city/ru/can-i-run-it); если игры там нет, берутся требования из Steam (оценка приблизительная).
 - **Кастомизация.** Меняет панель задач: расположение, цвет, прозрачность. **Заряд беспроводной мышки и наушников** выводится значком у часов.
 
 ### Заряд мышки и наушников
@@ -48,11 +52,11 @@
 ## Безопасно ли это?
 
 - **Весь исходный код открыт** и лежит в этом репозитории. Его можно прочитать и собрать самому (см. «Сборка»).
-- Без рекламы и без сбора данных. В интернет программа ходит только за обложками и скриншотами игр (Steam), за модами (Nexus, если вы сами подключили) и для проверки связи.
+- Без рекламы и без сбора данных. В интернет программа ходит только за обложками и скриншотами игр (Steam), за модами (Nexus, если вы сами подключили), во вкладке «Пойдёт игра» — на technical.city (отправляются только модели процессора и видеокарты и объём памяти) и для проверки связи.
 - Цифровой подписи у программы нет: она стоит сотни долларов в год. Поэтому Windows может показать предупреждение SmartScreen («Подробнее» → «Выполнить в любом случае»), а «Интеллектуальное управление приложениями» может программу заблокировать. Что с этим делать, по шагам написано в [инструкции по установке](README-для-друзей.txt).
-- Можно убедиться, что вы скачали тот самый файл. SHA-256 установщика **v2.18**:
-  `201abbd85347f06f25a0c2bb7617041ca500839871782f70d555985223987138`
-  Проверить свой файл: в PowerShell выполните `Get-FileHash GameBoost-Setup.exe`. Тот же хэш можно вставить в поиск на [VirusTotal](https://www.virustotal.com/gui/search/201abbd85347f06f25a0c2bb7617041ca500839871782f70d555985223987138).
+- Можно убедиться, что вы скачали тот самый файл. SHA-256 установщика **v2.19**:
+  `abdb7e591d485c3bddd5527e50dd6e22c448d313898f93ba7ec47a6f741ee386`
+  Проверить свой файл: в PowerShell выполните `Get-FileHash GameBoost-Setup.exe`. Тот же хэш можно вставить в поиск на [VirusTotal](https://www.virustotal.com/gui/search/abdb7e591d485c3bddd5527e50dd6e22c448d313898f93ba7ec47a6f741ee386).
 - Права администратора нужны только службе-помощнику, которая управляет железом: вентиляторами, частотами и счётчиком FPS. Windows спрашивает разрешение один раз.
 
 ## Сборка
@@ -75,6 +79,8 @@ powershell -ExecutionPolicy Bypass -File build.ps1
   - `Etw.cs`: счётчик FPS (события Present через ETW).
   - `FpsBench.cs`: проверка точности FPS.
   - `Battery.cs`, `Hid.cs`, `Headset.cs`: заряд мышки и наушников.
+  - `PcTest.cs`, `PcTestPage.cs`: «Тест ПК» (каждый тест — отдельный процесс `--pctest`), `Hardware.cs`: определение железа.
+  - `CanRun.cs`, `CanRunPage.cs`: «Пойдёт ли игра».
 - `setup/Setup.cs`: установщик. Внутри него лежат `GameBoost.exe` и `GameBoostHelper.exe`.
 - Настройки пользователя хранятся в `%APPDATA%\GameBoost`.
 
@@ -89,6 +95,8 @@ powershell -ExecutionPolicy Bypass -File build.ps1
 - **Performance modes** (Eco / Balance / Game / Custom): CPU max/min state, turbo, core parking, GPU clock limits, MSI fan control, refresh rate and brightness.
 - **Mods**: one-click Nexus Mods installs (“Mod Manager Download”) with enable/disable and backups.
 - **PC analysis**: heavy processes, startup apps and system checks, with a one-click undo.
+- **PC test**: CPU and GPU stress (720p/1080p) with temperatures, RAM and disk speed, stability under load (throttling/overheat, auto-stop at a safe limit), a score and upgrade advice (laptop-aware).
+- **Can I run it**: for every installed game — whether this PC runs it and the expected FPS per preset, using data from technical.city (Steam requirements as an approximate fallback).
 - **Taskbar customization**, plus **wireless mouse and headset battery** icons in the tray. Supported: Bluetooth, BLE GATT battery service, Compx-chipset mice (Redragon, ATK, VXE, VGN, Pulsar, Lamzu…) and Logitech HID++ 2.0.
 
 **[Download the latest release](../../releases/latest)** · [Report a bug / suggest a feature](../../issues/new/choose)

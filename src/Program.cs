@@ -15,8 +15,8 @@ using System.Windows.Threading;
 [assembly: System.Reflection.AssemblyCompany("GameBoost")]
 [assembly: System.Reflection.AssemblyDescription("GameBoost — запуск игр с оптимизацией ПК")]
 [assembly: System.Reflection.AssemblyCopyright("© 2026 GameBoost")]
-[assembly: System.Reflection.AssemblyVersion("2.18.0.0")]
-[assembly: System.Reflection.AssemblyFileVersion("2.18.0.0")]
+[assembly: System.Reflection.AssemblyVersion("2.19.0.0")]
+[assembly: System.Reflection.AssemblyFileVersion("2.19.0.0")]
 
 namespace GameBoost
 {
@@ -47,6 +47,9 @@ namespace GameBoost
             if (args.Contains("--selftest")) return SelfTest();
             if (args.Contains("--hwtest")) return HwTest();
             if (args.Contains("--fpstest")) return FpsTest();
+            if (args.Contains("--canruntest")) return CanRunTest();
+            int pti = Array.IndexOf(args, "--pctest");   // нагрузочный тест «Тест ПК» (отдельный процесс): --pctest <cpu|gpu|mem|disk> [параметры] <файл>
+            if (pti >= 0 && pti + 2 < args.Length) return PcTest.Run(args.Skip(pti + 1).ToArray());   // «Пойдёт игра» по всем играм, результат в canrun.log
             int fbi = Array.IndexOf(args, "--fpsbench");   // проверка точности FPS: окно DirectX 11 с эталонными кадрами
             if (fbi >= 0 && fbi + 1 < args.Length) return FpsBench.Run(args[fbi + 1]);
             if (args.Contains("--fpsmath"))   // проверка расчёта FPS на искусственных кадрах, результат в fpsmath.log
@@ -122,6 +125,8 @@ namespace GameBoost
                 if (args.Contains("--overlay")) mw.OpenOverlay(args.Contains("--bottom"));
                 if (args.Contains("--modspage")) mw.OpenMods();
                 if (args.Contains("--analyze")) mw.OpenAnalyze();
+                if (args.Contains("--testpage")) mw.OpenTest(args.Contains("--bottom"));
+                if (args.Contains("--canrun")) mw.OpenCanRun();
                 if (args.Contains("--custom")) mw.OpenCustom(args.Contains("--bottom"));
                 if (args.Contains("--moddetail")) mw.DemoModDetail();
                 Prof.Mark("loaded");
@@ -177,6 +182,24 @@ namespace GameBoost
                 return 0;
             }
             catch (Exception ex) { File.WriteAllText(Path.Combine(Store.Dir, "taskbar.log"), "ERR " + ex.Message, Encoding.UTF8); return 1; }
+        }
+
+        static int CanRunTest()
+        {
+            var sb = new StringBuilder();
+            var h = Hardware.Get();
+            sb.AppendLine("Железо: " + h.Summary + " · слотов ОЗУ " + h.RamSlots + ", планок " + h.RamSticks + (h.HasIgpuToo ? " · есть встроенная видеокарта" : ""));
+            CanRun.ResolveHardware(h);
+            sb.AppendLine("На сайте: " + (CanRun.SiteGpu != null ? CanRun.SiteGpu.Label : "—") + " / " + (CanRun.SiteCpu != null ? CanRun.SiteCpu.Label : "—"));
+            foreach (var g in Store.LoadGames())
+            {
+                var v = CanRun.Check(g, h);
+                sb.AppendLine(string.Format("{0} → {1} [{2}] итог {3}: видео {4}, CPU {5}, ОЗУ {6}{7}{8}", g.Name, v.SiteName ?? "—", v.Source ?? "-", v.Overall, v.Gpu, v.Cpu, v.Ram,
+                    v.Fps.Count > 0 ? " · FPS " + string.Join(", ", v.Fps.Select(f => f[0] + " " + f[1])) : "",
+                    v.Error != null ? " · ОШИБКА " + v.Error : v.Candidates.Count > 0 ? " · варианты: " + string.Join(" | ", v.Candidates.Take(4)) : ""));
+                File.WriteAllText(Path.Combine(Store.Dir, "canrun.log"), sb.ToString(), Encoding.UTF8);
+            }
+            return 0;
         }
 
         /// Проверка: что отвечают приёмники мышек Compx (VID 3554). Результат в hidprobe.log.
