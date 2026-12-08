@@ -247,6 +247,7 @@ namespace GameBoost
 
         public Window W;
         List<Game> games;
+        GameWatcher watcher;
         Game cur;
         bool loading, running;
         DateTime runStart;
@@ -386,6 +387,8 @@ namespace GameBoost
             WatchGamesFile();
             Log("Gula Fast готов. Выберите игру и нажмите «Играть».");
             Boost.RecoverInterrupted(Log);
+            watcher = new GameWatcher(() => games == null ? new List<Game>() : games.ToList(), () => running || Boost.SessionActive, AutoAttach);
+            watcher.Start();
 
             // закрытие окна посреди игры: сначала вернуть настройки (раньше они так и оставались изменёнными)
             W.Closing += (s, e) =>
@@ -574,6 +577,11 @@ namespace GameBoost
             opts.Add(new Opt { Glyph = "", Title = "Закрыть браузеры", Desc = "Opera, Chrome, Edge, Firefox, Яндекс", Get = g => g.KillBrowser, Set = (g, v) => g.KillBrowser = v });
             opts.Add(new Opt { Glyph = "", Title = "Честный полный экран", Desc = "Откл. оптимизацию Windows", Get = g => g.NoFso, Set = (g, v) => g.NoFso = v });
             opts.Add(new Opt { Glyph = "\uE7ED", Title = "Без уведомлений", Desc = "Всплывашки Windows не мешают игре", Get = g => g.Quiet, Set = (g, v) => g.Quiet = v });
+
+            opts.Add(new Opt { Glyph = "", Title = "Игра на быстрых ядрах", Desc = "Гибридные Intel: только P-ядра", Get = g => g.Cores, Set = (g, v) => g.Cores = v });
+            opts.Add(new Opt { Glyph = "", Title = "Экономный фон", Desc = "Остальные программы не мешают игре", Get = g => g.Eco, Set = (g, v) => g.Eco = v });
+            opts.Add(new Opt { Glyph = "", Title = "Таймер Windows 0,5 мс", Desc = "Ровнее кадры (см. Настройки)", Get = g => g.Timer, Set = (g, v) => g.Timer = v });
+            opts.Add(new Opt { Glyph = "", Title = "Очистка ОЗУ перед игрой", Desc = "Освободить неиспользуемую память", Get = g => g.Ram, Set = (g, v) => g.Ram = v });
 
             opts.Insert(0, new Opt { Wide = true, Glyph = "\uEC4A", Title = "Игровой режим на время игры", Desc = "Процессор, видеокарта и вентиляторы на максимум по настройкам режима «Игра» (вкладка «Режимы»). После игры вернётся ваш режим.", Get = g => g.Power, Set = (g, v) => g.Power = v });
 
@@ -926,9 +934,24 @@ namespace GameBoost
             }) { IsBackground = true }.Start();
         }
 
-        void Play()
+        void Play() { PlayGame(cur, true); }
+
+        /// Автоопределение: игру запустили без Gula Fast (ярлык, Steam, лаунчер) — включаем оптимизацию.
+        void AutoAttach(Game found)
         {
-            var g = cur; if (g == null || running) return;
+            W.Dispatcher.BeginInvoke(new Action(() =>
+            {
+                if (running || closing || Boost.SessionActive) return;
+                var g = games.FirstOrDefault(x => Store.Key(x) == Store.Key(found)) ?? found;
+                SelectByName(g.Name);
+                ShowToast("", "Обнаружена игра «" + g.Name + "» — включаю оптимизацию");
+                PlayGame(g, false);
+            }));
+        }
+
+        void PlayGame(Game g, bool launch)
+        {
+            if (g == null || running) return;
             running = true; runStart = DateTime.Now;
             BtnPlay.IsEnabled = false; SetPlayContent(true);
             Options.IsEnabled = CoolerHost.IsEnabled = false; BtnRemove.IsEnabled = false;
@@ -936,7 +959,7 @@ namespace GameBoost
             string kill = Store.LoadKill();
             playThread = new Thread(() =>
             {
-                Boost.Play(g, kill, Log);
+                Boost.Play(g, kill, Log, launch);
                 W.Dispatcher.BeginInvoke(new Action(() =>
                 {
                     running = false; runTimer.Stop();
@@ -950,7 +973,7 @@ namespace GameBoost
                 }));
             }) { IsBackground = true };
             playThread.Start();
-            W.WindowState = WindowState.Minimized;
+            if (launch) W.WindowState = WindowState.Minimized;
         }
 
         void UpdateRunText()
@@ -983,7 +1006,7 @@ namespace GameBoost
     {
         const string Xaml = @"
 <Window " + Theme.NS + @" xmlns:shell='clr-namespace:System.Windows.Shell;assembly=PresentationFramework'
-  Width='560' Height='420' WindowStartupLocation='CenterOwner' WindowStyle='None' ResizeMode='NoResize' ShowInTaskbar='False'
+  Width='560' Height='600' WindowStartupLocation='CenterOwner' WindowStyle='None' ResizeMode='NoResize' ShowInTaskbar='False'
   Background='{StaticResource Surface}' Foreground='{StaticResource Text}' FontFamily='{StaticResource UI}' FontSize='13'>
   <shell:WindowChrome.WindowChrome><shell:WindowChrome CaptionHeight='48' GlassFrameThickness='0' ResizeBorderThickness='0'/></shell:WindowChrome.WindowChrome>
   <Border BorderBrush='{StaticResource Stroke2}' BorderThickness='1'>
@@ -999,6 +1022,16 @@ namespace GameBoost
         <Button x:Name='Cancel' Style='{StaticResource Btn}' Content='Отмена' Margin='10,0,0,0'/>
         <Button x:Name='Ok' Style='{StaticResource AccentSmallBtn}' Height='40' Padding='20,0' Content='Сохранить' Margin='10,0,0,0'/>
       </StackPanel>
+      <StackPanel DockPanel.Dock='Bottom' Margin='0,12,0,0'>
+        <TextBlock Text='Не трогать никогда' FontWeight='SemiBold'/>
+        <TextBlock Foreground='{StaticResource Muted}' FontSize='12' Margin='0,2,0,6' TextWrapping='Wrap'
+          Text='Эти программы не закрываются, не очищаются и не переводятся в экономный режим — даже если есть в списке выше (Discord, OBS и т.п.).'/>
+        <TextBox x:Name='Prot' Style='{StaticResource Box}' Height='62' AcceptsReturn='True' TextWrapping='Wrap' VerticalScrollBarVisibility='Auto' FontFamily='Consolas' VerticalContentAlignment='Top'/>
+        <DockPanel Margin='0,10,0,0'>
+          <Button x:Name='Preview' DockPanel.Dock='Left' Style='{StaticResource Btn}' Content='Что закроется сейчас'/>
+          <TextBlock x:Name='PrevText' Foreground='{StaticResource Muted}' FontSize='12' Margin='12,0,0,0' TextWrapping='Wrap' VerticalAlignment='Center'/>
+        </DockPanel>
+      </StackPanel>
       <TextBox x:Name='Box' Style='{StaticResource Box}' AcceptsReturn='True' TextWrapping='Wrap' VerticalScrollBarVisibility='Auto' FontFamily='Consolas' VerticalContentAlignment='Top'/>
     </DockPanel>
   </Border>
@@ -1010,9 +1043,27 @@ namespace GameBoost
             w.Owner = owner;
             var box = (TextBox)w.FindName("Box");
             box.Text = Store.LoadKill();
-            ((Button)w.FindName("Reset")).Click += (s, e) => box.Text = Store.DefaultKill;
+            var prot = (TextBox)w.FindName("Prot"); prot.Text = Tune.LoadProtect();
+            var prev = (TextBlock)w.FindName("PrevText");
+            ((Button)w.FindName("Preview")).Click += (s, e) =>
+            {
+                var protect = new System.Collections.Generic.HashSet<string>(Store.SplitNames(prot.Text), StringComparer.OrdinalIgnoreCase);
+                var found = new System.Collections.Generic.List<string>(); var guarded = new System.Collections.Generic.List<string>(); long mem = 0;
+                foreach (var n in Store.SplitNames(box.Text))
+                {
+                    if (string.Equals(n, "steam", StringComparison.OrdinalIgnoreCase)) continue;
+                    var ps = System.Diagnostics.Process.GetProcessesByName(n);
+                    if (ps.Length == 0) continue;
+                    long m = 0; foreach (var p in ps) { try { m += p.WorkingSet64; } catch { } p.Dispose(); }
+                    if (protect.Contains(n)) { guarded.Add(n); continue; }
+                    found.Add(n + " (" + m / 1048576 + " МБ)"); mem += m;
+                }
+                prev.Text = (found.Count == 0 ? "Из списка сейчас ничего не запущено." : "Закроется: " + string.Join(", ", found) + " — всего ~" + mem / 1048576 + " МБ.")
+                            + (guarded.Count > 0 ? " Защищено: " + string.Join(", ", guarded) + "." : "");
+            };
+            ((Button)w.FindName("Reset")).Click += (s, e) => { box.Text = Store.DefaultKill; prot.Text = Tune.DefaultProtect; };
             ((Button)w.FindName("Cancel")).Click += (s, e) => w.DialogResult = false;
-            ((Button)w.FindName("Ok")).Click += (s, e) => { Store.SaveKill(box.Text); w.DialogResult = true; };
+            ((Button)w.FindName("Ok")).Click += (s, e) => { Store.SaveKill(box.Text); Tune.SaveProtect(prot.Text); w.DialogResult = true; };
             w.KeyDown += (s, e) => { if (e.Key == Key.Escape) w.DialogResult = false; };
         }
         public bool Show() { return w.ShowDialog() == true; }

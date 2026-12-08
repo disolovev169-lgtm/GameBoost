@@ -123,6 +123,8 @@ namespace GameBoost
             finally { Interlocked.Decrement(ref clients); lastActivity = DateTime.Now; }
         }
 
+        [System.Runtime.InteropServices.DllImport("ntdll.dll")] static extern int NtSetTimerResolution(uint desired, bool set, out uint current);
+
         /// Единственные команды, которые понимает помощник.
         static string Exec(string cmd)
         {
@@ -137,6 +139,10 @@ namespace GameBoost
                 if (cmd == "SENSORS") return Cooler.Supported ? Cooler.Sensors() : ";;;;";
                 if (cmd.StartsWith("APPLY|")) return "OK|" + HwApply.Apply(Profile.Parse(cmd.Substring(6)));   // значения проверяются в Profile.Parse
                 if (cmd == "DEFAULTS") return "OK|" + HwApply.Defaults();
+                if (cmd == "TIMER|1") { uint cur; NtSetTimerResolution(5000, true, out cur); return "OK|" + cur; }   // 0,5 мс, пока помощник жив
+                if (cmd == "TIMER|0") { uint cur; NtSetTimerResolution(5000, false, out cur); return "OK"; }
+                if (cmd == "TIMERGLOBAL|1") return "OK|" + Tune.SetTimerGlobal(true);
+                if (cmd == "TIMERGLOBAL|0") return "OK|" + Tune.SetTimerGlobal(false);
                 if (cmd.StartsWith("TASKBAR|")) return WhTaskbar.Set(cmd.Substring(8));   // только 4 фиксированных значения
                 return "ERR|неизвестная команда";
             }

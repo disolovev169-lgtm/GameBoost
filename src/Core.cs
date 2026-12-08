@@ -16,13 +16,14 @@ namespace GameBoost
     {
         public string Name = "", Exe = "", Args = "", AppId = "";
         public bool KillBg = true, KillBrowser = false, HighPrio = true, Power = true, FlushDns = true, NoFso = false, CoolBoost = true, Quiet = true;
+        public bool Cores = false, Eco = true, Timer = false, Ram = false;   // быстрые ядра, экономный фон, таймер 1 мс, очистка ОЗУ
 
         public string ProcName { get { return Path.GetFileNameWithoutExtension(Exe ?? ""); } }
 
         static string B(bool b) { return b ? "1" : "0"; }
         public string Serialize()
         {
-            return string.Join("\t", new[] { Name, Exe, Args, AppId, B(KillBg), B(KillBrowser), B(HighPrio), B(Power), B(FlushDns), B(NoFso), B(CoolBoost), B(Quiet) });
+            return string.Join("\t", new[] { Name, Exe, Args, AppId, B(KillBg), B(KillBrowser), B(HighPrio), B(Power), B(FlushDns), B(NoFso), B(CoolBoost), B(Quiet), B(Cores), B(Eco), B(Timer), B(Ram) });
         }
         public static Game Parse(string line)
         {
@@ -33,6 +34,10 @@ namespace GameBoost
             g.Power = p[7] == "1"; g.FlushDns = p[8] == "1"; g.NoFso = p[9] == "1";
             if (p.Length > 10) g.CoolBoost = p[10] == "1";
             if (p.Length > 11) g.Quiet = p[11] == "1";
+            if (p.Length > 12) g.Cores = p[12] == "1";
+            if (p.Length > 13) g.Eco = p[13] == "1";
+            if (p.Length > 14) g.Timer = p[14] == "1";
+            if (p.Length > 15) g.Ram = p[15] == "1";
             return g;
         }
         public override string ToString() { return Name; }
@@ -201,9 +206,11 @@ namespace GameBoost
         public static string KillList(IEnumerable<string> names, string keep, Action<string> log)
         {
             long freed = 0; int n = 0;
+            var protect = Tune.ProtectSet();   // «Не трогать» из диалога «Фоновые программы»
             foreach (var name in names)
             {
                 if (string.Equals(name, keep, StringComparison.OrdinalIgnoreCase) || string.Equals(name, "steam", StringComparison.OrdinalIgnoreCase)) continue;
+                if (protect.Contains(name)) { log("  не трогаю (защищено): " + name); continue; }
                 Process[] ps;
                 try { ps = Process.GetProcessesByName(name); } catch { continue; }
                 if (ps.Length == 0) continue;
@@ -311,6 +318,9 @@ namespace GameBoost
         // ---------- защита от «оборванной» сессии ----------
         // Пока идёт игра, в session.cfg записано, что вернуть. Если Gula Fast закрыли/убили посреди игры,
         // при следующем запуске настройки вернутся сами.
+        static int sessions;
+        /// Идёт ли сейчас игровая сессия (чтобы автоопределение не запускало вторую).
+        public static bool SessionActive { get { return Thread.VolatileRead(ref sessions) == 1; } }
         static readonly ManualResetEvent stopEvt = new ManualResetEvent(false);
         static string SessionFile { get { return Path.Combine(Store.Dir, "session.cfg"); } }
 
@@ -356,9 +366,10 @@ namespace GameBoost
         }
 
         /// Полная игровая сессия: оптимизация → запуск → ожидание выхода → откат.
-        public static void Play(Game g, string killList, Action<string> log)
+        /// launch=false: игра уже запущена (автоопределение) — только оптимизируем и ждём выхода.
+        public static void Play(Game g, string killList, Action<string> log, bool launch = true)
         {
-            stopEvt.Reset();
+            stopEvt.Reset(); Interlocked.Exchange(ref sessions, 1);
             // оверлею с FPS нужен помощник — подключаем заранее
             var need = OverlayNeedsAgent;
             if (!g.Power && need != null && need()) Agent.Ensure();
@@ -367,6 +378,8 @@ namespace GameBoost
             string prevPlan = null;
             bool gameMode = false; string prevProfile = Profiles.ActiveId;
             int prevToast = -2;
+            List<EcoItem> eco = null; bool timerOn = false;
+            var pinned = new Dictionary<int, long>();
             try
             {
                 if (g.Power)
@@ -404,6 +417,27 @@ namespace GameBoost
                 }
                 if (g.KillBrowser)
                     log("✔ Браузеры: " + KillList(Store.SplitNames(Store.Browsers), g.ProcName, log));
+                if (g.Ram)
+                {
+                    int cnt; long before = Tune.FreeRamMB(); long mb = Tune.FlushRam(g.ProcName, out cnt);
+                    log("✔ Оперативная память: освобождено ~" + mb + " МБ у " + cnt + " программ (свободно " + before + " → " + Tune.FreeRamMB() + " МБ)");
+                }
+                if (g.Eco)
+                {
+                    eco = Tune.EcoStart(g.ProcName, log);
+                    if (!Tune.EcoSupported) log("  Экономный фон: нужна Windows 10 версии 1709 или новее");
+                    else log(eco.Count > 0 ? "✔ Экономный фон: " + eco.Count + " программ меньше отбирают процессор (защищённые не тронуты)" : "  Экономный фон: подходящих программ нет");
+                }
+                if (g.Timer && Tune.TimerMode == 2) log("  Таймер Windows: недоступен на вашей версии Windows 10 (с версии 2004 запрос таймера действует только на свою программу)");
+                else if (g.Timer)
+                {
+                    if (Agent.Ensure() && (Agent.Send("TIMER|1") ?? "").StartsWith("OK"))
+                    {
+                        timerOn = true;
+                        log(Tune.TimerMode == 0 || Tune.TimerGlobalOn ? "✔ Таймер Windows: 0,5 мс" : "✔ Таймер запрошен, но Windows 11 применяет его только к самой службе — включите «Глобальный таймер» в настройках и перезагрузите ПК");
+                    }
+                    else log("✖ Таймер не включился: помощник не отвечает");
+                }
                 if (g.FlushDns)
                 {
                     RunCmd("ipconfig", "/flushdns");
@@ -414,7 +448,8 @@ namespace GameBoost
                 SetNoFso(g.Exe, g.NoFso);
                 if (g.NoFso) log("✔ Оптимизация полноэкранного режима отключена");
 
-                if (!string.IsNullOrEmpty(g.AppId))
+                if (!launch) log("▶ Игра уже запущена — подключаюсь");
+                else if (!string.IsNullOrEmpty(g.AppId))
                 {
                     log("▶ Запуск через Steam");
                     Process.Start("steam://rungameid/" + g.AppId);
@@ -441,6 +476,14 @@ namespace GameBoost
                             var gs = GameStarted; if (gs != null) gs(ps[0].Id);
                         }
                         lastSeen = DateTime.Now;
+                        if (g.Cores)
+                            foreach (var p in ps)
+                                if (!pinned.ContainsKey(p.Id))
+                                {
+                                    ulong mask = Tune.FastCoresMask();
+                                    if (mask == 0) { pinned[p.Id] = 0; log("  Быстрые ядра: не нужны — у процессора одинаковые ядра"); }
+                                    else { long old = Tune.PinToFast(p, mask); pinned[p.Id] = old; log(old != 0 ? "✔ Игра закреплена на быстрых ядрах (P-ядра)" : "  Быстрые ядра: не удалось закрепить"); }
+                                }
                         if (g.HighPrio)
                             foreach (var p in ps)
                                 if (boosted.Add(p.Id))
@@ -459,6 +502,11 @@ namespace GameBoost
             finally
             {
                 var ge = GameEnded; if (ge != null) ge();
+                if (eco != null && eco.Count > 0) log("↺ Экономный фон снят (" + Tune.EcoRestore(eco) + " программ)");
+                if (timerOn) { Agent.Send("TIMER|0"); log("↺ Таймер Windows возвращён"); }
+                foreach (var kv in pinned.Where(x => x.Value != 0))
+                    try { using (var pr = Process.GetProcessById(kv.Key)) pr.ProcessorAffinity = (IntPtr)kv.Value; } catch { }
+                Interlocked.Exchange(ref sessions, 0);
                 if (prevPlan != null && prevPlan != Ultimate)
                 {
                     try { SetScheme(prevPlan); log("↺ Схема питания возвращена"); } catch { }

@@ -1,4 +1,4 @@
-// Gula Fast — «Настройки» (шестерёнка рядом с названием): тема оформления, звуки нажатий, где установлена программа.
+﻿// Gula Fast — «Настройки» (шестерёнка рядом с названием): тема оформления, звуки нажатий, где установлена программа.
 using System;
 using System.Diagnostics;
 using System.IO;
@@ -57,6 +57,28 @@ namespace GameBoost
         </StackPanel>
       </Border>
 
+      <TextBlock Text='ИГРЫ' Style='{StaticResource Section}' Margin='0,22,0,10'/>
+      <Border Style='{StaticResource Panel}'>
+        <StackPanel>
+          <DockPanel x:Name='AutoRow' Cursor='Hand' Background='Transparent'>
+            <CheckBox x:Name='AutoSw' DockPanel.Dock='Right' Style='{StaticResource Switch}' IsHitTestVisible='False'/>
+            <StackPanel Margin='0,0,14,0'><TextBlock Text='Включать оптимизацию при запуске любой игры из списка' FontSize='13.5' FontWeight='SemiBold' TextWrapping='Wrap'/>
+              <TextBlock Text='Запустили игру из Steam, лаунчера или ярлыка — Gula Fast сама применит оптимизацию и вернёт всё после выхода. Работает, пока окно Gula Fast открыто (можно свернуть). Игры, которые уже шли в этот момент, не трогаются.' Foreground='{StaticResource Muted}' FontSize='12' Margin='0,2,0,0' TextWrapping='Wrap'/></StackPanel>
+          </DockPanel>
+          <DockPanel x:Name='TimerRow' Cursor='Hand' Background='Transparent' Margin='0,18,0,0'>
+            <CheckBox x:Name='TimerSw' DockPanel.Dock='Right' Style='{StaticResource Switch}' IsHitTestVisible='False'/>
+            <StackPanel Margin='0,0,14,0'><TextBlock Text='Глобальный таймер Windows' FontSize='13.5' FontWeight='SemiBold'/>
+              <TextBlock x:Name='TimerText' Text='В Windows 11 запрос точного таймера действует только на ту программу, которая его сделала. Эта настройка снимает ограничение, чтобы «Таймер 0,5 мс» в игре работал на всю систему. Нужны права администратора и перезагрузка ПК. Чуть больше расход батареи на ноутбуке.' Foreground='{StaticResource Muted}' FontSize='12' Margin='0,2,0,0' TextWrapping='Wrap'/>
+              <TextBlock x:Name='TimerNote' Foreground='{StaticResource Accent}' FontSize='12' Margin='0,4,0,0' TextWrapping='Wrap'/></StackPanel>
+          </DockPanel>
+          <DockPanel Margin='0,18,0,0'>
+            <Button x:Name='RamBtn' DockPanel.Dock='Right' Style='{StaticResource SmallBtn}' VerticalAlignment='Center' Content='Очистить сейчас'/>
+            <StackPanel Margin='0,0,14,0'><TextBlock Text='Очистка оперативной памяти' FontSize='13.5' FontWeight='SemiBold'/>
+              <TextBlock x:Name='RamNote' Text='Ничего не закрывается: Windows просто убирает из памяти то, что программы сейчас не используют.' Foreground='{StaticResource Muted}' FontSize='12' Margin='0,2,0,0' TextWrapping='Wrap'/></StackPanel>
+          </DockPanel>
+        </StackPanel>
+      </Border>
+
       <TextBlock Text='ПРОГРАММА' Style='{StaticResource Section}' Margin='0,22,0,10'/>
       <Border Style='{StaticResource Panel}'>
         <StackPanel>
@@ -106,6 +128,51 @@ namespace GameBoost
                 rb.Checked += (s2, e2) => { AppSettings.Set("soundstyle", id.ToString()); Sounds.Reload(); Sounds.Click(); };
                 st.Children.Add(rb);
             }
+
+            var auto = F<CheckBox>("AutoSw"); auto.IsChecked = GameWatcher.AutoOn;
+            F<DockPanel>("AutoRow").MouseLeftButtonUp += (s, e) => { auto.IsChecked = auto.IsChecked != true; AppSettings.Set("autoplay", auto.IsChecked == true ? "1" : "0"); Sounds.Click(); };
+
+            var tsw = F<CheckBox>("TimerSw"); var tnote = F<TextBlock>("TimerNote"); tsw.IsChecked = Tune.TimerGlobalOn;
+            bool tbusy = false;
+            int tmode = Tune.TimerMode;
+            if (tmode != 1)
+            {
+                // Windows 10: настройка не нужна (до версии 2004 таймер и так общий) или невозможна (2004 и новее)
+                F<DockPanel>("TimerRow").Opacity = 0.55; F<DockPanel>("TimerRow").Cursor = System.Windows.Input.Cursors.Arrow;
+                F<TextBlock>("TimerText").Text = tmode == 0
+                    ? "У вас Windows 10 до версии 2004: запрос точного таймера и так действует на всю систему, ничего включать не нужно — достаточно переключателя «Таймер Windows 0,5 мс» в карточке игры."
+                    : "У вас Windows 10 версии 2004 или новее: запрос точного таймера действует только на ту программу, которая его сделала, а переключателя для всей системы в этой Windows нет. «Таймер Windows 0,5 мс» в играх здесь недоступен.";
+            }
+            F<DockPanel>("TimerRow").MouseLeftButtonUp += (s, e) =>
+            {
+                if (tbusy || tmode != 1) return; tbusy = true; Sounds.Click();
+                bool want = tsw.IsChecked != true; tnote.Text = "Жду помощника…";
+                Bg.Run(() =>
+                {
+                    string r = Agent.Ensure() ? Agent.Send("TIMERGLOBAL|" + (want ? "1" : "0")) : null;
+                    W.Dispatcher.BeginInvoke(new Action(() =>
+                    {
+                        tbusy = false;
+                        if (r != null && r.StartsWith("OK")) { tsw.IsChecked = want; tnote.Text = "Готово: " + (want ? "включён" : "выключен") + ". Перезагрузите ПК, чтобы изменение вступило в силу."; }
+                        else tnote.Text = "Не получилось: нужен помощник (подтверждение Windows).";
+                    }));
+                });
+            };
+
+            var ramBtn = F<Button>("RamBtn"); var ramNote = F<TextBlock>("RamNote");
+            ramBtn.Click += (s, e) =>
+            {
+                ramBtn.IsEnabled = false; ramNote.Text = "Чищу…";
+                Bg.Run(() =>
+                {
+                    long before = Tune.FreeRamMB(); int cnt; long mb = Tune.FlushRam("", out cnt);
+                    W.Dispatcher.BeginInvoke(new Action(() =>
+                    {
+                        ramBtn.IsEnabled = true;
+                        ramNote.Text = "Готово: у " + cnt + " программ убрано ~" + mb + " МБ из занятой памяти. Свободно: " + before + " → " + Tune.FreeRamMB() + " МБ.";
+                    }));
+                });
+            };
 
             string dir = Path.GetDirectoryName(Shortcut.ExePath);
             F<TextBlock>("InstallPath").Text = dir;

@@ -13,8 +13,8 @@ using System.Reflection;
 [assembly: AssemblyCompany("Gula Fast")]
 [assembly: AssemblyProduct("Gula Fast")]
 [assembly: AssemblyCopyright("© 2026 Gula Fast")]
-[assembly: AssemblyVersion("3.0.0.0")]
-[assembly: AssemblyFileVersion("3.0.0.0")]
+[assembly: AssemblyVersion("3.1.0.0")]
+[assembly: AssemblyFileVersion("3.1.0.0")]
 
 namespace GameBoost
 {

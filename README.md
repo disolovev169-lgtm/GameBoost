@@ -1,4 +1,4 @@
-<div align="center">
+﻿<div align="center">
 
 <img src="docs/social-preview.png" alt="Gula Fast — бесплатный бустер для игр на Windows 10 и 11" width="820">
 
@@ -34,6 +34,8 @@
 
 - **Игры.** Находит игры Steam, можно добавить свою (`.exe`). Перед запуском закрывает лишние фоновые программы, а после выхода из игры всё возвращает. Можно сделать ярлык на рабочий стол, который запускает игру сразу с оптимизацией.
 - **Режимы «Эко», «Баланс» и «Игра».** Настраивают схему питания, мощность процессора, частоты видеокарты, вентиляторы, частоту и яркость экрана.
+- **Тонкая настройка на время игры.** Игра на быстрых ядрах (у гибридных Intel — только P-ядра), экономный фон (остальные программы переводятся в энергосберегающий режим Windows 11 и меньше отбирают процессор), таймер Windows 0,5 мс, очистка оперативной памяти. После игры всё возвращается. Программы из списка «Не трогать никогда» (Discord, OBS…) не затрагиваются.
+- **Автоопределение игр.** Запустили игру из Steam, лаунчера или ярлыка — оптимизация включается сама (включается в настройках).
 - **Оверлей.** Показывает поверх игры FPS, 1% low, время кадра, загрузку и температуру процессора и видеокарты. В игру ничего не внедряется, поэтому оверлей безопасен для античитов.
 - **Точный FPS, как в Fraps.** Счёт идёт по моментам вывода кадров, цифры обновляются раз в секунду. Точность можно проверить кнопкой во вкладке «Оверлей»: на ПК автора расхождение не больше 0,2%.
 - **Моды.** Ставит моды с Nexus Mods по кнопке «Mod Manager Download». Моды можно включать и выключать, есть резервные копии.
@@ -97,6 +99,7 @@ powershell -ExecutionPolicy Bypass -File build.ps1
 **Gula Fast** is a free, open-source game booster for **Windows 10 and 11**. The interface is in Russian.
 
 - **Launch games with PC optimization.** Before a game starts it closes background apps, switches the power plan and sets CPU/GPU limits and fan curves. Everything is restored when you quit. Steam games are detected automatically.
+- **Per-game tuning**: pin the game to the fast cores on hybrid Intel CPUs, EcoQoS for background apps, 0.5 ms timer, RAM trim — all reverted after the game. A "never touch" list (Discord, OBS…) is respected. Optional **auto-detect**: start a game from Steam or any launcher and Gula Fast optimizes it automatically.
 - **Accurate FPS overlay**, measured the way Fraps does it: Present-call timing via ETW, updated once per second. It shows 1% low, frame time, CPU/GPU load and temperatures. Nothing is injected into the game, so it is safe for anti-cheat. A built-in **FPS accuracy test** renders a DirectX 11 window at exact rates and compares the counter with ground truth: error is ≤ 0.2% on the author's PC.
 - **Performance modes** (Eco / Balance / Game / Custom): CPU max/min state, turbo, core parking, GPU clock limits, MSI fan control, refresh rate and brightness.
 - **Mods**: one-click Nexus Mods installs (“Mod Manager Download”) with enable/disable and backups.

@@ -15,8 +15,8 @@ using System.Windows.Threading;
 [assembly: System.Reflection.AssemblyCompany("Gula Fast")]
 [assembly: System.Reflection.AssemblyDescription("Gula Fast — запуск игр с оптимизацией ПК")]
 [assembly: System.Reflection.AssemblyCopyright("© 2026 Gula Fast")]
-[assembly: System.Reflection.AssemblyVersion("3.0.0.0")]
-[assembly: System.Reflection.AssemblyFileVersion("3.0.0.0")]
+[assembly: System.Reflection.AssemblyVersion("3.1.0.0")]
+[assembly: System.Reflection.AssemblyFileVersion("3.1.0.0")]
 
 namespace GameBoost
 {
@@ -698,9 +698,42 @@ namespace GameBoost
                 var old = Game.Parse("A\tB\t\t\t1\t0\t1\t1\t1\t0");
                 check(old != null && old.CoolBoost, "Старый формат настроек читается (Cooler Boost по умолчанию вкл.)");
                 check(true, "Cooler Boost: ноутбук MSI поддерживается = " + Cooler.Supported);
+                // --- тонкая настройка игры ---
+                var tg = Game.Parse(new Game { Name = "T", Exe = @"C:\x\y.exe", Cores = true, Eco = false, Timer = true, Ram = true }.Serialize());
+                check(tg != null && tg.Cores && !tg.Eco && tg.Timer && tg.Ram, "Новые настройки игры сохраняются и читаются");
+                check(old != null && old.Eco && !old.Cores && !old.Timer && !old.Ram, "Старый формат: экономный фон по умолчанию вкл., остальное выкл.");
+                ulong fm = Tune.FastCoresMask();
+                check(true, "Быстрые ядра: " + (fm == 0 ? "ядра одинаковые, закрепление не нужно" : "маска P-ядер 0x" + fm.ToString("X")));
+                check(Tune.IsProtected("explorer", new System.Collections.Generic.HashSet<string>()) && Tune.IsProtected("Discord", Tune.ProtectSet()) && !Tune.IsProtected("onedrive", Tune.ProtectSet()), "Защищённые программы определяются");
+                var dummy = System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("ping", "-n 40 127.0.0.1") { CreateNoWindow = true, UseShellExecute = false });
+                try
+                {
+                    System.Threading.Thread.Sleep(400);
+                    var eco = Tune.EcoStart("", s2 => { });
+                    check(eco.Any(x => x.Pid == dummy.Id), "Экономный фон включился у пробной программы (всего " + eco.Count + ")");
+                    check(!eco.Any(x => x.Name.Equals("explorer", StringComparison.OrdinalIgnoreCase) || x.Name.Equals("GulaFast", StringComparison.OrdinalIgnoreCase)), "Системные программы и сам Gula Fast не затронуты");
+                    int back = Tune.EcoRestore(eco);
+                    check(back >= 1, "Экономный фон снят: " + back + " из " + eco.Count);
+                    int fc; long fmb = Tune.FlushRam("", out fc);
+                    check(fc > 0, "Очистка ОЗУ: обработано программ " + fc + ", освобождено ~" + fmb + " МБ");
+                }
+                finally { try { dummy.Kill(); } catch { } }
+                // --- полная сессия по «уже запущенной» игре (автоопределение) ---
+                var logs = new System.Collections.Generic.List<string>();
+                var fake = System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("ping", "-n 5 127.0.0.1") { CreateNoWindow = true, UseShellExecute = false });
+                var fg = new Game { Name = "Пробная", Exe = Environment.SystemDirectory + @"\PING.EXE", KillBg = false, KillBrowser = false, HighPrio = true, Power = false, FlushDns = false, Quiet = false, Cores = true, Eco = true, Ram = true, Timer = false };
+                System.Threading.Thread.Sleep(300);
+                Boost.Play(fg, "", l => logs.Add(l), false);
+                var all = string.Join("\n", logs);
+                check(all.Contains("уже запущена") && !all.Contains("Запуск ") , "Автоопределение: игра не запускается второй раз");
+                check(all.Contains("Экономный фон:") && all.Contains("Экономный фон снят"), "Автоопределение: экономный фон включён и снят");
+                check(all.Contains("Оперативная память:"), "Автоопределение: память очищена");
+                check(all.Contains("Игра закрыта") && all.Contains("Всё вернул"), "Автоопределение: сессия завершилась и всё вернула");
+                check(!Boost.SessionActive, "Сессия закрыта (флаг сброшен)");
+                try { fake.Kill(); } catch { }
                 var r = Boost.Http("http://cp.cloudflare.com/generate_204", 5);
                 check(r.Ok, string.Format("HTTP-задержка: {0:0} мс, {1}", r.Median, r.Verdict));
-                try { new Application(); Application.Current.Resources = (ResourceDictionary)XamlReader.Parse(Theme.Styles); new MainWindow(); check(true, "Интерфейс собирается без ошибок"); }
+                try { new Application(); Application.Current.Resources = (ResourceDictionary)XamlReader.Parse(Theme.Styles); new MainWindow(); check(true, "Интерфейс собирается без ошибок"); new KillDialog(null); check(true, "Диалог «Фоновые программы» собирается"); new SettingsPage(new Window(), (x, y, z) => { }); check(true, "Страница «Настройки» собирается"); }
                 catch (Exception ex) { check(false, "Интерфейс: " + ex.Message); }
             }
             catch (Exception ex) { check(false, "Исключение: " + ex); }
