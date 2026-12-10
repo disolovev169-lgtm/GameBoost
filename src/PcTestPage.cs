@@ -165,6 +165,7 @@ namespace GameBoost
         </StackPanel>
       </Border>
 
+      <ContentControl x:Name='PeriphHost'/>
       <StackPanel x:Name='Results' Visibility='Collapsed'>
         <TextBlock Text='РЕЗУЛЬТАТ' Style='{StaticResource Section}' Margin='0,22,0,10'/>
         <Border Style='{StaticResource Panel}'>
@@ -220,6 +221,7 @@ namespace GameBoost
             BtnStart = F<Button>("BtnStart"); StartInfo = F<TextBlock>("StartInfo"); Warn = F<TextBlock>("Warn");
             Live = F<Border>("Live"); LiveStep = F<TextBlock>("LiveStep"); LiveSec = F<TextBlock>("LiveSec"); LiveBar = F<ProgressBar>("LiveBar"); LiveTiles = F<UniformGrid>("LiveTiles");
             Results = F<StackPanel>("Results");
+            F<ContentControl>("PeriphHost").Content = new PeriphTest(w).Root;
 
             var picks = F<UniformGrid>("Picks");
             picks.Children.Add(Pick("", "Процессор", "Нагрузка на все ядра, температура и частоты", () => doCpu, v => doCpu = v));
