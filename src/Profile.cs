@@ -26,7 +26,8 @@ namespace GameBoost
         // Вентиляторы (MSI EC): silent / auto / max
         public string Fan = "auto";
         // Экран
-        public int Refresh = 0;    // Гц; 0 = не менять
+        public const int MaxRefresh = 9999;   // «максимальная частота монитора» (определяется на месте)
+        public int Refresh = 0;    // Гц; 0 = не менять; MaxRefresh = максимальная из доступных
         public int Brightness = -1; // %; -1 = не менять
 
         public string Serialize()
@@ -63,10 +64,10 @@ namespace GameBoost
                         CpuMax = 99, CpuMin = 5, Turbo = 0, Epp = 80, Park = 10, CpuFreq = 0, GpuMax = 1200, MemMax = 0, Fan = "silent", Refresh = 60, Brightness = 50 };
                 case "balance":
                     return new Profile { Id = "balance", Name = "Баланс", Glyph = "", Desc = "Обычная работа: учёба, браузер, видео",
-                        CpuMax = 100, CpuMin = 5, Turbo = 1, Epp = 40, Park = 50, CpuFreq = 0, GpuMax = 0, MemMax = 0, Fan = "auto", Refresh = 144, Brightness = -1 };
+                        CpuMax = 100, CpuMin = 5, Turbo = 1, Epp = 40, Park = 50, CpuFreq = 0, GpuMax = 0, MemMax = 0, Fan = "auto", Refresh = MaxRefresh, Brightness = -1 };
                 case "game":
                     return new Profile { Id = "game", Name = "Игра", Glyph = "", Desc = "Всё на максимум под игры",
-                        CpuMax = 100, CpuMin = 100, Turbo = 2, Epp = 0, Park = 100, CpuFreq = 0, GpuMax = 0, MemMax = 0, Fan = "max", Refresh = 144, Brightness = -1 };
+                        CpuMax = 100, CpuMin = 100, Turbo = 2, Epp = 0, Park = 100, CpuFreq = 0, GpuMax = 0, MemMax = 0, Fan = "max", Refresh = MaxRefresh, Brightness = -1 };
                 default:
                     var c = Default("balance"); c.Id = "custom"; c.Name = "Свой"; c.Glyph = ""; c.Desc = "Ваши собственные настройки";
                     return c;
@@ -99,8 +100,25 @@ namespace GameBoost
                         }
                 }
                 catch { }
+                MigrateRefresh();
                 return cache;
             }
+        }
+
+        /// Раньше по умолчанию стояло ровно 144 Гц; теперь — «максимальная частота монитора». Один раз переносим старое значение по умолчанию.
+        static void MigrateRefresh()
+        {
+            try
+            {
+                var mark = Path.Combine(Store.Dir, "refresh-max.done");
+                if (File.Exists(mark)) return;
+                bool changed = false;
+                foreach (var id in new[] { "balance", "game", "custom" })
+                    if (cache[id].Refresh == 144) { cache[id].Refresh = Profile.MaxRefresh; changed = true; }
+                if (changed) Save();
+                Directory.CreateDirectory(Store.Dir); File.WriteAllText(mark, "1");
+            }
+            catch { }
         }
 
         public static Profile Get(string id) { Profile p; return All.TryGetValue(id ?? "", out p) ? p : null; }
@@ -207,6 +225,7 @@ namespace GameBoost
             if (hz <= 0) return null;
             var rates = Rates();
             if (rates.Length == 0) return "экран: частоты обновления недоступны";
+            if (hz >= Profile.MaxRefresh) hz = rates.Max();   // «максимальная»: берём самую высокую, которую поддерживает монитор в текущем разрешении
             if (!rates.Contains(hz))
             {
                 // нет такой частоты: для «быстрых» режимов берём максимальную, для экономных — минимальную

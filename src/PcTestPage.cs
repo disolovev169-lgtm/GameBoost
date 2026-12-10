@@ -253,7 +253,7 @@ namespace GameBoost
                 {
                     Warn.Text = (batt ? "⚠ Ноутбук работает от батареи — подключите зарядку, иначе результаты будут занижены. " : "") +
                         "Во время теста компьютер будет шуметь и греться — это нормально. Тест сам остановится, если процессор нагреется до " + CpuLimit + " °C или видеокарта до " + GpuLimit + " °C." +
-                        (Cooler.Supported ? "" : " Температура процессора на этой модели может быть недоступна — тогда следите за ней сами.");
+                        (Cooler.Supported ? "" : " Температура процессора может быть недоступна, если не установлен драйвер датчиков — обновите Gula Fast.");
                     Warn.Foreground = batt ? new SolidColorBrush(Color.FromRgb(0xFF, 0xC4, 0x57)) : (Brush)R["Muted"];
                 }));
             });
@@ -502,7 +502,7 @@ namespace GameBoost
             var col = bad ? Color.FromRgb(0xFF, 0x5D, 0x62) : warn ? Color.FromRgb(0xFF, 0xC4, 0x57) : Color.FromRgb(0x4B, 0xEA, 0x85);
             string text = s.Note ?? "Стабильно: производительность держится" + (s.Drop > 0.005 ? " (−" + Math.Round(s.Drop * 100, 1).ToString(CultureInfo.InvariantCulture) + "%)" : "") + (s.MaxTemp > 0 ? ", максимум " + s.MaxTemp + " °C" : "");
             if (s.StartMhz > 0) text += " · частота " + s.StartMhz + " → " + s.EndMhz + " МГц";
-            if (s.MaxTemp < 0 && s.Note == null) text += " · температура недоступна на этой модели";
+            if (s.MaxTemp < 0 && s.Note == null) text += " · температура недоступна (нужен драйвер датчиков)";
             AdviceRow(host, new Advice { Level = bad ? 2 : warn ? 1 : 0, Part = name, Text = text }, col);
         }
 

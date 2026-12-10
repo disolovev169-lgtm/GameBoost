@@ -1,0 +1,6 @@
+LibreHardwareMonitorLib 0.9.6 — Mozilla Public License 2.0
+https://github.com/LibreHardwareMonitor/LibreHardwareMonitor
+https://www.mozilla.org/MPL/2.0/
+
+PawnIO (драйвер) — https://pawnio.eu , namazso, установщик без изменений: https://github.com/namazso/PawnIO.Setup
+Зависимости библиотеки: HidSharp (Apache-2.0), DiskInfoToolkit, RAMSPDToolkit-NDD, System.Memory/Buffers/Numerics.Vectors/Unsafe (MIT).

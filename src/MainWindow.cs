@@ -75,11 +75,12 @@ namespace GameBoost
         </DockPanel>
         <Grid DockPanel.Dock='Top' Margin='0,0,0,14'>
           <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width='6'/><ColumnDefinition/></Grid.ColumnDefinitions>
-          <Grid.RowDefinitions><RowDefinition/><RowDefinition Height='6'/><RowDefinition/><RowDefinition Height='6'/><RowDefinition/><RowDefinition Height='6'/><RowDefinition/></Grid.RowDefinitions>
+          <Grid.RowDefinitions><RowDefinition/><RowDefinition Height='6'/><RowDefinition/><RowDefinition Height='6'/><RowDefinition/><RowDefinition Height='6'/><RowDefinition/><RowDefinition Height='6'/><RowDefinition/></Grid.RowDefinitions>
           <RadioButton x:Name='NavAnalyze' Grid.Row='4' Style='{StaticResource Nav}' GroupName='nav'/>
           <RadioButton x:Name='NavCustom' Grid.Row='4' Grid.Column='2' Style='{StaticResource Nav}' GroupName='nav'/>
           <RadioButton x:Name='NavTest' Grid.Row='6' Style='{StaticResource Nav}' GroupName='nav'/>
           <RadioButton x:Name='NavCanRun' Grid.Row='6' Grid.Column='2' Style='{StaticResource Nav}' GroupName='nav'/>
+          <RadioButton x:Name='NavTiles' Grid.Row='8' Grid.ColumnSpan='3' Style='{StaticResource Nav}' GroupName='nav'/>
           <RadioButton x:Name='NavGames' Style='{StaticResource Nav}' GroupName='nav' IsChecked='True'/>
           <RadioButton x:Name='NavPerf' Grid.Column='2' Style='{StaticResource Nav}' GroupName='nav'/>
           <RadioButton x:Name='NavOverlay' Grid.Row='2' Style='{StaticResource Nav}' GroupName='nav'/>
@@ -224,6 +225,7 @@ namespace GameBoost
     <Grid x:Name='CustomHost' Grid.Column='1' Visibility='Collapsed'/>
     <Grid x:Name='TestHost' Grid.Column='1' Visibility='Collapsed'/>
     <Grid x:Name='CanRunHost' Grid.Column='1' Visibility='Collapsed'/>
+    <Grid x:Name='TilesHost' Grid.Column='1' Visibility='Collapsed'/>
     <Grid x:Name='SettingsHost' Grid.Column='1' Visibility='Collapsed'/>
 
     <StackPanel Grid.Column='1' Orientation='Horizontal' HorizontalAlignment='Right' VerticalAlignment='Top' Panel.ZIndex='20'>
@@ -268,6 +270,7 @@ namespace GameBoost
         RadioButton NavCustom; Grid CustomHost;
         RadioButton NavTest, NavCanRun; Grid TestHost, CanRunHost; PcTestPage testPage; CanRunPage canRunPage;
         Grid SettingsHost; SettingsPage settingsPage;
+        RadioButton NavTiles; Grid TilesHost; TilesPage tilesPage;
         ModsPage modsPage;
         PerfPage perf;
         OverlayPage overlayPage;
@@ -346,6 +349,9 @@ namespace GameBoost
             NavCanRun = F<RadioButton>("NavCanRun"); CanRunHost = F<Grid>("CanRunHost");
             NavCanRun.Content = NavText("", "Пойдёт игра");
             NavCanRun.Checked += (s, e) => ShowPage(7);
+            NavTiles = F<RadioButton>("NavTiles"); TilesHost = F<Grid>("TilesHost");
+            NavTiles.Content = NavText("", "Плитки Steam");
+            NavTiles.Checked += (s, e) => ShowPage(9);
             SettingsHost = F<Grid>("SettingsHost");
             F<Button>("BtnSettings").Click += (s, e) => OpenSettings();
             try { var logo = Branding.LogoImage(); if (logo != null) { F<Image>("AppLogoImg").Source = logo; F<Border>("AppLogoBox").Visibility = Visibility.Collapsed; } } catch { }
@@ -479,6 +485,10 @@ namespace GameBoost
                     if (settingsPage != null) return;
                     settingsPage = new SettingsPage(W, t); SettingsHost.Children.Add(settingsPage.Root);
                     break;
+                case 9:
+                    if (tilesPage != null) return;
+                    tilesPage = new TilesPage(W, t); TilesHost.Children.Add(tilesPage.Root);
+                    break;
                 case 7:
                     if (canRunPage != null) return;
                     canRunPage = new CanRunPage(W, t); CanRunHost.Children.Add(canRunPage.Root);
@@ -488,7 +498,7 @@ namespace GameBoost
 
         void ShowPage(int page)
         {
-            var pages = new UIElement[] { GamePage, PerfHost, OverlayHost, ModsHost, AnalyzeHost, CustomHost, TestHost, CanRunHost, SettingsHost };
+            var pages = new UIElement[] { GamePage, PerfHost, OverlayHost, ModsHost, AnalyzeHost, CustomHost, TestHost, CanRunHost, SettingsHost, TilesHost };
             EnsurePage(page);
             if (page == 3) modsPage.SetGame(cur);
             if (page == 2) overlayPage.SetGame(cur);
@@ -496,6 +506,7 @@ namespace GameBoost
             if (page == 5) customPage.Shown();
             if (page == 6) testPage.Shown();
             if (page == 7) canRunPage.Shown();
+            if (page == 9) tilesPage.Shown();
             for (int i = 0; i < pages.Length; i++) pages[i].Visibility = i == page ? Visibility.Visible : Visibility.Collapsed;
             pages[page].BeginAnimation(UIElement.OpacityProperty, new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(220)));
             if (page == 1) W.Dispatcher.BeginInvoke(new Action(perf.Poll), DispatcherPriority.Loaded);
@@ -516,10 +527,11 @@ namespace GameBoost
         }
         public void OpenMods() { NavMods.IsChecked = true; }
         public void OpenAnalyze() { NavAnalyze.IsChecked = true; }
+        public void OpenTiles() { NavTiles.IsChecked = true; }
         /// Настройки — не вкладка меню: снимаем выделение со всех вкладок (иначе повторный щелчок по ней не сработает).
         public void OpenSettings()
         {
-            foreach (var rb in new[] { NavGames, NavPerf, NavOverlay, NavMods, NavAnalyze, NavCustom, NavTest, NavCanRun }) rb.IsChecked = false;
+            foreach (var rb in new[] { NavGames, NavPerf, NavOverlay, NavMods, NavAnalyze, NavCustom, NavTest, NavCanRun, NavTiles }) rb.IsChecked = false;
             ShowPage(8);
         }
         public void OpenTest(bool scrollEnd = false)

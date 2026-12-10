@@ -25,8 +25,8 @@ using Microsoft.Win32;
 [assembly: AssemblyCompany("Gula Fast")]
 [assembly: AssemblyCopyright("© 2026 Gula Fast")]
 [assembly: AssemblyDescription("Установщик Gula Fast")]
-[assembly: AssemblyVersion("3.1.0.0")]
-[assembly: AssemblyFileVersion("3.1.0.0")]
+[assembly: AssemblyVersion("3.2.0.0")]
+[assembly: AssemblyFileVersion("3.2.0.0")]
 
 namespace GameBoostSetup
 {
@@ -104,6 +104,11 @@ namespace GameBoostSetup
         /// Что нового: версия → список изменений.
         public static readonly KeyValuePair<Version, string[]>[] Changelog =
         {
+            new KeyValuePair<Version, string[]>(new Version(3, 2), new[] {
+                "Температура процессора теперь на любом ПК (Intel и AMD), а не только на ноутбуках MSI: показывается в «Тесте ПК», на вкладке «Производительность» и в оверлее",
+                "Для этого ставится маленький подписанный драйвер PawnIO (один запрос Windows при установке или обновлении службы-помощника)",
+                "Новая вкладка «Плитки Steam»: свои или подобранные обложки, широкие плитки, фоны и логотипы игр в библиотеке Steam — одним кликом, с кнопкой «Вернуть как было»",
+                "Частота экрана по умолчанию — максимальная для вашего монитора (а не жёсткие 144 Гц); тест точности FPS тоже берёт максимальную частоту монитора" }),
             new KeyValuePair<Version, string[]>(new Version(3, 1), new[] {
                 "Игра на быстрых ядрах: у гибридных процессоров Intel (P- и E-ядра) игра закрепляется на мощных ядрах и после выхода открепляется",
                 "Экономный фон: остальные программы переводятся в энергосберегающий режим Windows 11 (EcoQoS) и меньше отбирают процессор; после игры всё возвращается",
@@ -214,6 +219,17 @@ namespace GameBoostSetup
                 "Установщик и удаление через «Приложения»" }),
         };
 
+        /// Библиотека датчиков процессора и установщик драйвера PawnIO — рядом с помощником (помощник сам перенесёт их в Program Files).
+        static readonly string[] SensorFiles = { "LibreHardwareMonitorLib.dll", "HidSharp.dll", "DiskInfoToolkit.dll", "RAMSPDToolkit-NDD.dll", "System.Memory.dll", "System.Buffers.dll", "System.Numerics.Vectors.dll", "System.Runtime.CompilerServices.Unsafe.dll", "PawnIO_setup.exe" };
+        static void WriteSensorFiles()
+        {
+            foreach (var f in SensorFiles)
+            {
+                try { using (var s = Assembly.GetExecutingAssembly().GetManifestResourceStream(f)) { if (s == null) continue; using (var m = new MemoryStream()) { s.CopyTo(m); File.WriteAllBytes(Path.Combine(Dir, f), m.ToArray()); } } }
+                catch { /* температура процессора на не-MSI останется недоступной */ }
+            }
+        }
+
         public static void Install(bool desktop, bool updateService, Action<string> step)
         {
             step("Закрываю Gula Fast, если он открыт…");
@@ -227,7 +243,7 @@ namespace GameBoostSetup
             Exception last = null;
             for (int i = 0; i < 40; i++)
             {
-                try { File.WriteAllBytes(Exe, Payload); File.WriteAllBytes(HelperExe, HelperPayload); last = null; break; }
+                try { File.WriteAllBytes(Exe, Payload); File.WriteAllBytes(HelperExe, HelperPayload); WriteSensorFiles(); last = null; break; }
                 catch (Exception ex) { last = ex; Thread.Sleep(250); }
             }
             if (last != null) throw new Exception("Не удалось записать файл: " + last.Message);

@@ -11,7 +11,7 @@ namespace GameBoost
         /// Версия «языка» службы-помощника. Увеличивать ТОЛЬКО когда меняется код службы
         /// (Agent / HwApply / Etw / Cooler / Profile). Обычные обновления Gula Fast службу не трогают —
         /// и Windows не спрашивает разрешение заново.
-        public const int ServiceProtocol = 7;   // 3: отдельный хелпер; 4: команда TASKBAR; 5: FPS по методу Fraps; 6: новое имя Gula Fast (служба GulaFastHelper); 7: команды TIMER / TIMERGLOBAL
+        public const int ServiceProtocol = 8;   // 3: отдельный хелпер; 4: команда TASKBAR; 5: FPS по методу Fraps; 6: новое имя Gula Fast (служба GulaFastHelper); 7: команды TIMER / TIMERGLOBAL; 8: температура процессора на любом ПК (LibreHardwareMonitor + драйвер PawnIO)
     }
 
     /// Программа раньше называлась GameBoost. Перенос на новое имя: настройки, автозапуск, ярлыки, запись в «Приложениях».

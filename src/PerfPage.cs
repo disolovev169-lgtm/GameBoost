@@ -233,7 +233,7 @@ namespace GameBoost
 
                     int mhz = baseMhz > 0 && perf >= 0 ? baseMhz * perf / 100 : -1;
                     SetTile(tCpu, mhz > 0 ? mhz.ToString() : "—", load >= 0 ? "загрузка " + load + "%" : "", load / 100.0);
-                    SetTile(tCpuT, cT > 0 ? cT.ToString() : "—", cF >= 0 ? "вентилятор " + cF + "%" + FanWord(fanMode) : !Cooler.Supported || fanMode == "?" ? "датчик доступен на совместимых ноутбуках MSI" : "нужно разрешение (кнопка выше)", cT / 100.0, cT > 0 ? TempColor(cT) : null);
+                    SetTile(tCpuT, cT > 0 ? cT.ToString() : "—", cF >= 0 ? "вентилятор " + cF + "%" + FanWord(fanMode) : !Cooler.Supported || fanMode == "?" ? "нет датчика — переустановите Gula Fast (нужен драйвер)" : "нужно разрешение (кнопка выше)", cT / 100.0, cT > 0 ? TempColor(cT) : null);
                     SetTile(tGpu, gMhz > 0 ? gMhz.ToString() : "—", gUtil >= 0 ? string.Format("загрузка {0}% · {1:0} Вт · память {2} МГц", gUtil, gW, gMem) : "NVIDIA недоступна", gUtil / 100.0);
                     int gt = gTe > 0 ? gTe : gT;
                     SetTile(tGpuT, gt > 0 ? gt.ToString() : "—", gF >= 0 ? "вентилятор " + gF + "%" : "", gt / 100.0, gt > 0 ? TempColor(gt) : null);
@@ -375,8 +375,8 @@ namespace GameBoost
             else Hint(FanPanel, "Управление вентиляторами доступно только на ноутбуках MSI. На этом компьютере вентиляторами управляет сама система.");
 
             Header(ScreenPanel, "", "Экран");
-            var rates = new List<int> { 0 }; rates.AddRange(Display.Rates().Where(r => r >= 50));
-            SegRow(ScreenPanel, "Частота обновления", rates.Select(r => r == 0 ? "Не менять" : r + " Гц").ToArray(), rates.ToArray(), p => p.Refresh, (p, v) => p.Refresh = v);
+            var rates = new List<int> { 0, Profile.MaxRefresh }; rates.AddRange(Display.Rates().Where(r => r >= 50));
+            SegRow(ScreenPanel, "Частота обновления", rates.Select(r => r == 0 ? "Не менять" : r == Profile.MaxRefresh ? "Максимум" : r + " Гц").ToArray(), rates.ToArray(), p => p.Refresh, (p, v) => p.Refresh = v);
             SliderRow(ScreenPanel, "Яркость", "Слева — не менять яркость", 0, 100, 5,
                 p => p.Brightness < 0 ? 0 : Math.Max(5, p.Brightness), (p, v) => p.Brightness = v == 0 ? -1 : v, v => v == 0 ? "не менять" : v + "%");
         }

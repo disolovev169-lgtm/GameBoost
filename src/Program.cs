@@ -15,8 +15,8 @@ using System.Windows.Threading;
 [assembly: System.Reflection.AssemblyCompany("Gula Fast")]
 [assembly: System.Reflection.AssemblyDescription("Gula Fast — запуск игр с оптимизацией ПК")]
 [assembly: System.Reflection.AssemblyCopyright("© 2026 Gula Fast")]
-[assembly: System.Reflection.AssemblyVersion("3.1.0.0")]
-[assembly: System.Reflection.AssemblyFileVersion("3.1.0.0")]
+[assembly: System.Reflection.AssemblyVersion("3.2.0.0")]
+[assembly: System.Reflection.AssemblyFileVersion("3.2.0.0")]
 
 namespace GameBoost
 {
@@ -46,6 +46,25 @@ namespace GameBoost
             int li = Array.IndexOf(args, "--launch");
             if (li >= 0 && li + 1 < args.Length) return Headless(args[li + 1]);
             if (args.Contains("--selftest")) return SelfTest();
+            if (args.Contains("--tilestest"))
+            {
+                // проверка подмены плитки на несуществующей «игре» 999999999: поставить, проверить, вернуть
+                var sb = new StringBuilder();
+                try
+                {
+                    using (var bmp = new System.Drawing.Bitmap(60, 90))
+                    {
+                        sb.AppendLine("grid: " + TileArt.GridDir(false));
+                        sb.AppendLine("apply: " + (TileArt.Apply("999999999", TileKind.Cover, bmp) ?? "OK"));
+                        var f = TileArt.TargetFile("999999999", TileKind.Cover);
+                        sb.AppendLine("файл есть: " + System.IO.File.Exists(f) + ", custom: " + TileArt.IsCustom("999999999", TileKind.Cover));
+                        sb.AppendLine("revert: " + (TileArt.Revert("999999999", TileKind.Cover) ?? "OK"));
+                        sb.AppendLine("файл удалён: " + !System.IO.File.Exists(f) + ", custom: " + TileArt.IsCustom("999999999", TileKind.Cover));
+                    }
+                }
+                catch (Exception ex) { sb.AppendLine("ОШИБКА " + ex); }
+                File.WriteAllText(Path.Combine(Store.Dir, "tilestest.log"), sb.ToString(), Encoding.UTF8); return 0;
+            }
             if (args.Contains("--hwtest")) return HwTest();
             if (args.Contains("--fpstest")) return FpsTest();
             if (args.Contains("--canruntest")) return CanRunTest();
@@ -139,6 +158,7 @@ namespace GameBoost
                 if (args.Contains("--overlay")) mw.OpenOverlay(args.Contains("--bottom"));
                 if (args.Contains("--modspage")) mw.OpenMods();
                 if (args.Contains("--analyze")) mw.OpenAnalyze();
+                if (args.Contains("--tiles")) mw.OpenTiles();
                 if (args.Contains("--testpage")) mw.OpenTest(args.Contains("--bottom"));
                 int cri = Array.IndexOf(args, "--search");
                 if (args.Contains("--canrun")) mw.OpenCanRun(cri >= 0 && cri + 1 < args.Length ? args[cri + 1] : null);
@@ -398,7 +418,7 @@ namespace GameBoost
                     check(q("CPMINCORES") == p.Park, "  активные ядра = " + q("CPMINCORES") + "%");
                     var sen = (Agent.Send("SENSORS") ?? "").Split(';');
                     check(sen.Length >= 5 && sen[4] == p.Fan, "  вентиляторы: " + (sen.Length >= 5 ? sen[4] : "?") + " (ждали " + p.Fan + "), CPU " + (sen.Length > 1 ? sen[1] : "?") + "%, GPU " + (sen.Length > 3 ? sen[3] : "?") + "%");
-                    if (p.Refresh > 0) check(Display.Current() == p.Refresh, "  экран " + Display.Current() + " Гц (ждали " + p.Refresh + ")");
+                    if (p.Refresh > 0) { int want = p.Refresh >= Profile.MaxRefresh ? Display.Rates().DefaultIfEmpty(0).Max() : p.Refresh; check(Display.Current() == want || !Display.Rates().Contains(p.Refresh) && p.Refresh < Profile.MaxRefresh, "  экран " + Display.Current() + " Гц (ждали " + want + ")"); }
                     if (p.Brightness >= 0) check(Math.Abs(Display.GetBrightness() - p.Brightness) <= 2, "  яркость " + Display.GetBrightness() + "% (ждали " + p.Brightness + ")");
                     sb.AppendLine("  GPU сейчас: " + Boost.RunCmd("nvidia-smi", "--query-gpu=clocks.gr,clocks.mem,temperature.gpu --format=csv,noheader").Trim());
                 }

@@ -67,22 +67,24 @@ if (-not (Test-Path $ico)) {
 & "$fw\csc.exe" /nologo /target:winexe /codepage:65001 /optimize+ /out:"$here\GulaFast.exe" /win32icon:"$ico" /win32manifest:"$here\app.manifest" @logoRes `
   /lib:"$fw\WPF" /r:PresentationFramework.dll /r:PresentationCore.dll /r:WindowsBase.dll /r:System.Xaml.dll `
   /r:System.Windows.Forms.dll /r:System.Drawing.dll /r:System.Core.dll /r:Microsoft.CSharp.dll /r:System.Management.dll /r:System.ServiceProcess.dll /r:System.Web.Extensions.dll /r:System.Security.dll /r:System.IO.Compression.dll /r:System.IO.Compression.FileSystem.dll `
-  "$here\src\Core.cs" "$here\src\Shared.cs" "$here\src\Cooler.cs" "$here\src\Profile.cs" "$here\src\Agent.cs" "$here\src\Tune.cs" "$here\src\Watcher.cs" "$here\src\PerfPage.cs" "$here\src\Etw.cs" "$here\src\Telemetry.cs" "$here\src\Overlay.cs" "$here\src\Render.cs" "$here\src\FpsBench.cs" "$here\src\Sounds.cs" "$here\src\SettingsPage.cs" "$here\src\Hardware.cs" "$here\src\CanRun.cs" "$here\src\CanRunPage.cs" "$here\src\PcTest.cs" "$here\src\PcTestPage.cs" "$here\src\OverlayPage.cs" "$here\src\Nexus.cs" "$here\src\ModInstall.cs" "$here\src\ModsPage.cs" "$here\src\Analyzer.cs" "$here\src\AnalyzePage.cs" "$here\src\Taskbar.cs" "$here\src\Hid.cs" "$here\src\Battery.cs" "$here\src\Headset.cs" "$here\src\CustomizePage.cs" "$here\src\Theme.cs" "$here\src\MainWindow.cs" "$here\src\Program.cs"
+  "$here\src\Core.cs" "$here\src\Shared.cs" "$here\src\Cooler.cs" "$here\src\CpuTemp.cs" "$here\src\Profile.cs" "$here\src\Agent.cs" "$here\src\Tune.cs" "$here\src\Watcher.cs" "$here\src\PerfPage.cs" "$here\src\Etw.cs" "$here\src\Telemetry.cs" "$here\src\Overlay.cs" "$here\src\Render.cs" "$here\src\FpsBench.cs" "$here\src\Sounds.cs" "$here\src\SettingsPage.cs" "$here\src\Hardware.cs" "$here\src\CanRun.cs" "$here\src\CanRunPage.cs" "$here\src\TileArt.cs" "$here\src\TilesPage.cs" "$here\src\PcTest.cs" "$here\src\PcTestPage.cs" "$here\src\OverlayPage.cs" "$here\src\Nexus.cs" "$here\src\ModInstall.cs" "$here\src\ModsPage.cs" "$here\src\Analyzer.cs" "$here\src\AnalyzePage.cs" "$here\src\Taskbar.cs" "$here\src\Hid.cs" "$here\src\Battery.cs" "$here\src\Headset.cs" "$here\src\CustomizePage.cs" "$here\src\Theme.cs" "$here\src\MainWindow.cs" "$here\src\Program.cs"
 if ($LASTEXITCODE -ne 0) { throw "Сборка не удалась" }
 "Собрано: $here\GulaFast.exe"
 
 # --- помощник: отдельная маленькая служба (только код управления железом, без интерфейса) ---
 & "$fw\csc.exe" /nologo /target:exe /codepage:65001 /optimize+ /out:"$here\GulaFastHelper.exe" /win32icon:"$ico" /win32manifest:"$here\app.manifest" `
   /r:System.Core.dll /r:Microsoft.CSharp.dll /r:System.Management.dll /r:System.ServiceProcess.dll `
-  "$here\src\Helper.cs" "$here\src\Agent.cs" "$here\src\Core.cs" "$here\src\Tune.cs" "$here\src\Shared.cs" "$here\src\Cooler.cs" "$here\src\Profile.cs" "$here\src\Etw.cs"
+  "$here\src\Helper.cs" "$here\src\Agent.cs" "$here\src\Core.cs" "$here\src\Tune.cs" "$here\src\Shared.cs" "$here\src\Cooler.cs" "$here\src\CpuTemp.cs" "$here\src\Profile.cs" "$here\src\Etw.cs"
 if ($LASTEXITCODE -ne 0) { throw "Сборка помощника не удалась" }
 "Собрано: $here\GulaFastHelper.exe"
 
 # --- установщик: GulaFast.exe встраивается внутрь ---
+# библиотека датчиков (LibreHardwareMonitor, MPL-2.0) и установщик драйвера PawnIO лежат в third_party и едут внутри установщика
+[string[]]$sensorRes = Get-ChildItem (Join-Path $here 'third_party') -Include *.dll,PawnIO_setup.exe -Recurse | ForEach-Object { "/resource:$($_.FullName),$($_.Name)" }
 $dist = Join-Path $here 'dist'; New-Item -ItemType Directory -Force $dist | Out-Null
 & "$fw\csc.exe" /nologo /target:winexe /codepage:65001 /optimize+ /out:"$dist\GulaFast-Setup.exe" /win32icon:"$ico" /win32manifest:"$here\app.manifest" @logoRes `
   /lib:"$fw\WPF" /r:PresentationFramework.dll /r:PresentationCore.dll /r:WindowsBase.dll /r:System.Xaml.dll /r:System.Core.dll /r:Microsoft.CSharp.dll `
-  /resource:"$here\GulaFast.exe",GulaFast.exe /resource:"$here\GulaFastHelper.exe",GulaFastHelper.exe `
+  /resource:"$here\GulaFast.exe",GulaFast.exe /resource:"$here\GulaFastHelper.exe",GulaFastHelper.exe @sensorRes `
   "$here\setup\Setup.cs" "$here\src\Theme.cs" "$here\src\Shared.cs"
 if ($LASTEXITCODE -ne 0) { throw "Сборка установщика не удалась" }
 Copy-Item (Join-Path $here 'README-для-друзей.txt') $dist -Force

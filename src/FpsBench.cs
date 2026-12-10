@@ -34,13 +34,18 @@ namespace GameBoost
 
     static class FpsBench
     {
-        public static readonly BenchPhase[] Phases =
+        /// Вторая часть теста — «ровно N FPS», где N — максимальная частота монитора (на 60-герцовом мониторе пропускается).
+        public static readonly BenchPhase[] Phases = BuildPhases();
+        static BenchPhase[] BuildPhases()
         {
-            new BenchPhase { Name = "Ровно 60 FPS", Target = 60, Seconds = 8 },
-            new BenchPhase { Name = "Ровно 144 FPS", Target = 144, Seconds = 8 },
-            new BenchPhase { Name = "Ровно 30 FPS", Target = 30, Seconds = 8 },
-            new BenchPhase { Name = "60 FPS с фризами 50 мс", Target = 60, Seconds = 12, Stutter = true },
-        };
+            int max = 144;
+            try { var r = Display.Rates(); if (r.Length > 0) max = r.Max(); } catch { }
+            var l = new System.Collections.Generic.List<BenchPhase> { new BenchPhase { Name = "Ровно 60 FPS", Target = 60, Seconds = 8 } };
+            if (max > 65) l.Add(new BenchPhase { Name = "Ровно " + max + " FPS", Target = max, Seconds = 8 });
+            l.Add(new BenchPhase { Name = "Ровно 30 FPS", Target = 30, Seconds = 8 });
+            l.Add(new BenchPhase { Name = "60 FPS с фризами 50 мс", Target = 60, Seconds = 12, Stutter = true });
+            return l.ToArray();
+        }
         const double PauseSec = 3.6;   // пауза между частями: служба забывает прошлые кадры через 3 с — части не смешиваются
 
         public static int TotalSeconds { get { return (int)Math.Ceiling(Phases.Sum(p => p.Seconds) + PauseSec * Phases.Length + 3); } }

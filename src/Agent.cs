@@ -125,6 +125,46 @@ namespace GameBoost
 
         [System.Runtime.InteropServices.DllImport("ntdll.dll")] static extern int NtSetTimerResolution(uint desired, bool set, out uint current);
 
+        /// "cpuT;cpuFan;gpuT;gpuFan;режим": MSI — из контроллера ноутбука, температура процессора на остальных ПК — через LibreHardwareMonitor.
+        static string AllSensors()
+        {
+            string s;
+            try { s = Cooler.Supported ? Cooler.Sensors() : ";;;;"; } catch { s = ";;;;"; }
+            var p = s.Split(';');
+            if (p.Length < 5) p = new[] { "", "", "", "", "" };
+            if (p[0] == "") { int t = CpuTemp.Read(); if (t > 0) p[0] = t.ToString(); }
+            return string.Join(";", p);
+        }
+
+        /// Библиотека датчиков и установщик драйвера PawnIO лежат рядом с помощником (кладёт установщик Gula Fast).
+        static readonly string[] SensorFiles = { "LibreHardwareMonitorLib.dll", "HidSharp.dll", "DiskInfoToolkit.dll", "RAMSPDToolkit-NDD.dll", "System.Memory.dll", "System.Buffers.dll", "System.Numerics.Vectors.dll", "System.Runtime.CompilerServices.Unsafe.dll" };
+
+        static bool PawnIoInstalled
+        {
+            get
+            {
+                try { return System.ServiceProcess.ServiceController.GetServices().Any(x => string.Equals(x.ServiceName, "PawnIO", StringComparison.OrdinalIgnoreCase)); }
+                catch { return false; }
+            }
+        }
+
+        /// Копирует библиотеку датчиков в Program Files и один раз ставит драйвер PawnIO (подписанный, от автора namazso).
+        static void InstallSensors()
+        {
+            try
+            {
+                var from = Path.GetDirectoryName(Shortcut.ExePath);
+                foreach (var f in SensorFiles) { var src = Path.Combine(from, f); if (File.Exists(src)) File.Copy(src, Path.Combine(SvcDir, f), true); }
+                var setup = Path.Combine(from, "PawnIO_setup.exe");
+                if (!PawnIoInstalled && File.Exists(setup))
+                {
+                    var p = Process.Start(new ProcessStartInfo(setup, "-install -silent") { UseShellExecute = false, CreateNoWindow = true });
+                    p.WaitForExit(120000);
+                }
+            }
+            catch { /* температура процессора останется недоступной — остальное работает */ }
+        }
+
         /// Единственные команды, которые понимает помощник.
         static string Exec(string cmd)
         {
@@ -136,7 +176,7 @@ namespace GameBoost
                 if (cmd == "PROTO") return Shared.ServiceProtocol.ToString();
                 if (cmd == "FPSTOP") return Etw.Top();
                 if (cmd == "FPSDIAG") return Etw.Diag();
-                if (cmd == "SENSORS") return Cooler.Supported ? Cooler.Sensors() : ";;;;";
+                if (cmd == "SENSORS") return AllSensors();
                 if (cmd.StartsWith("APPLY|")) return "OK|" + HwApply.Apply(Profile.Parse(cmd.Substring(6)));   // значения проверяются в Profile.Parse
                 if (cmd == "DEFAULTS") return "OK|" + HwApply.Defaults();
                 if (cmd == "TIMER|1") { uint cur; NtSetTimerResolution(5000, true, out cur); return "OK|" + cur; }   // 0,5 мс, пока помощник жив
@@ -221,6 +261,7 @@ namespace GameBoost
                 catch (Exception ex) { last = ex; Thread.Sleep(250); }
             }
             if (last != null) return 6;
+            InstallSensors();
             Sc("create " + SvcName + " binPath= \"\\\"" + SvcExe + "\\\" --service " + sid + "\" start= demand DisplayName= \"Gula Fast Helper\"");
             Sc("description " + SvcName + " \"Помощник Gula Fast: режимы питания, частоты видеокарты, вентиляторы MSI, датчики и счётчик FPS. Запускается только когда открыт Gula Fast и закрывается сам. Удаляется вместе с Gula Fast.\"");
             // права: система и администраторы — полные; пользователь, давший разрешение, — только запуск и просмотр состояния
