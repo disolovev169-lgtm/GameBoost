@@ -16,6 +16,8 @@
 
 ## Скриншоты
 
+<p align="center"><img src="docs/demo.gif" alt="Gula Fast — обзор программы" width="820"></p>
+
 | Игры — запуск с оптимизацией | Режимы — процессор, видеокарта, вентиляторы |
 |---|---|
 | ![Главное окно](docs/screenshots/main.png) | ![Режимы](docs/screenshots/modes.png) |
