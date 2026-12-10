@@ -33,7 +33,7 @@ namespace GameBoost
         // Это значения этих тестов на нём; больше — быстрее во столько же раз.
         public const double Cpu1 = 6850, CpuN = 65700, Gpu720 = 482, Gpu1080 = 225, MemCopy = 19.2, MemLat = 108, DiskRead = 2430, Disk4k = 12850;
         const double OldGpu720 = 329, OldGpu1080 = 148;   // сцена теста видеокарты до версии 3.0 — для старых сохранённых результатов
-        public const string Scale = "1000 баллов — игровой ноутбук 2021 года (Core i5-11400H, RTX 3050 Laptop, 16 ГБ DDR4-3200, NVMe SSD). Это шкала Gula Fast, а не других бенчмарков.";
+        public const string Scale = "4 звезды — примерно игровой ноутбук 2021 года (Core i5-11400H, RTX 3050 Laptop, 16 ГБ DDR4-3200, NVMe SSD). 5 звёзд — топовый игровой ПК. Это оценка Gula Fast, а не других бенчмарков.";
 
         static double G(TestRun r, string k) { double v; return r.V.TryGetValue(k, out v) ? v : -1; }
 
@@ -55,6 +55,16 @@ namespace GameBoost
             double w = parts.Sum(p => p.Item2), lg = parts.Sum(p => p.Item2 * Math.Log(p.Item1));
             return (int)Math.Round(Math.Exp(lg / w));
         }
+
+        /// Звёзды из баллов: от 1 до 5 с шагом в ползвезды (границы согласованы с подписями ниже).
+        public static double Stars(int pts)
+        {
+            int[] edge = { 200, 350, 500, 650, 800, 950, 1100, 1600 };
+            double[] st = { 1, 1.5, 2, 2.5, 3, 3.5, 4, 4.5 };
+            for (int i = 0; i < edge.Length; i++) if (pts < edge[i]) return st[i];
+            return 5;
+        }
+        public static string StarsText(int pts) { return Stars(pts).ToString("0.#", System.Globalization.CultureInfo.GetCultureInfo("ru-RU")) + " из 5"; }
 
         public static string Label(int pts)
         {
@@ -85,7 +95,7 @@ namespace GameBoost
             if (gpu > 0 || verdicts.Count > 0)
             {
                 int lvl = gNo > 0 || (gpu > 0 && gpu < 500) ? 2 : gMin > 0 || (gpu > 0 && gpu < 850) ? 1 : 0;
-                string why = (gpu > 0 ? "тест: " + gpu + " баллов" : "") + (verdicts.Count > 0 ? (gpu > 0 ? "; " : "") + GamesPhrase(gMin, gNo, verdicts.Count) : "");
+                string why = (gpu > 0 ? "тест: " + StarsText(gpu) : "") + (verdicts.Count > 0 ? (gpu > 0 ? "; " : "") + GamesPhrase(gMin, gNo, verdicts.Count) : "");
                 a.Add(new Advice { Level = lvl, Part = "Видеокарта " + h.Gpu, Text = lvl == 0 ? "Справляется со всеми проверенными играми (" + why + ")."
                     : (lvl == 2 ? "Главное слабое место для игр" : "Новым тяжёлым играм уже не хватает") + " (" + why + "). " +
                       (h.Laptop ? "В ноутбуке видеокарту не заменить: играйте на средних/низких настройках с DLSS/FSR, а для апгрейда — только новый ноутбук." : "Замена видеокарты даст самый большой прирост FPS.") });
@@ -95,7 +105,7 @@ namespace GameBoost
             {
                 bool neck = cpu > 0 && gpu > 0 && cpu < 0.65 * gpu;
                 int lvl = cNo > 0 || (cpu > 0 && cpu < 500) ? 2 : cMin > 0 || neck || (cpu > 0 && cpu < 800) ? 1 : 0;
-                string why = (cpu > 0 ? "тест: " + cpu + " баллов" : "") + (verdicts.Count > 0 ? (cpu > 0 ? "; " : "") + GamesPhrase(cMin, cNo, verdicts.Count) : "");
+                string why = (cpu > 0 ? "тест: " + StarsText(cpu) : "") + (verdicts.Count > 0 ? (cpu > 0 ? "; " : "") + GamesPhrase(cMin, cNo, verdicts.Count) : "");
                 a.Add(new Advice { Level = lvl, Part = "Процессор " + h.Cpu, Text = lvl == 0 ? "Мощности хватает (" + why + ")."
                     : (neck ? "Слабее видеокарты — будет её ограничивать в играх" : "Начинает не хватать в новых играх") + " (" + why + "). " +
                       (h.Laptop ? "В ноутбуке процессор не заменить; помогает режим «Игра» и закрытие фоновых программ." : "Можно заменить процессор (проверьте совместимость с материнской платой).") });
@@ -106,12 +116,12 @@ namespace GameBoost
                 if (h.RamGb < 16) a.Add(new Advice { Level = 2, Part = "Оперативная память " + h.RamGb + " ГБ", Text = "Для современных игр нужно 16 ГБ — добавьте память: это недорого и сильно уменьшает фризы." });
                 else if (h.RamSticks == 1 && h.RamSlots >= 2) a.Add(new Advice { Level = 2, Part = "Оперативная память: одна планка", Text = "Память работает в одноканальном режиме. Вторая такая же планка в свободный слот даёт до +20–30% FPS в играх, упирающихся в процессор." });
                 else if (h.RamGb < 32 && rLow > 0) a.Add(new Advice { Level = 1, Part = "Оперативная память " + h.RamGb + " ГБ", Text = "В " + rLow + " играх рекомендуют больше памяти — задумайтесь о 32 ГБ." + (h.RamSlots > h.RamSticks ? " Есть свободный слот." : " Слоты заняты — менять придётся комплект.") });
-                else a.Add(new Advice { Level = 0, Part = "Оперативная память " + h.RamGb + " ГБ" + (h.RamMhz > 0 ? " " + h.RamMhz + " МГц" : ""), Text = "Объёма хватает" + (h.RamSticks >= 2 ? ", работает в двухканальном режиме" : "") + (ram > 0 ? " (тест: " + ram + " баллов)." : ".") });
+                else a.Add(new Advice { Level = 0, Part = "Оперативная память " + h.RamGb + " ГБ" + (h.RamMhz > 0 ? " " + h.RamMhz + " МГц" : ""), Text = "Объёма хватает" + (h.RamSticks >= 2 ? ", работает в двухканальном режиме" : "") + (ram > 0 ? " (тест: " + StarsText(ram) + ")." : ".") });
             }
             // диск
             if (h.DiskKind == "HDD") a.Add(new Advice { Level = 2, Part = "Системный диск — HDD", Text = "Обычный жёсткий диск — главная причина долгих загрузок и подтормаживаний. Замена на SSD — самый заметный апгрейд за свои деньги." });
-            else if (disk > 0 && disk < 250) a.Add(new Advice { Level = 1, Part = "Системный диск " + h.DiskKind, Text = "Диск медленный для игр (тест: " + disk + " баллов) — задумайтесь о NVMe SSD для игр." });
-            else if (h.DiskKind != "") a.Add(new Advice { Level = 0, Part = "Системный диск " + h.DiskKind, Text = "Быстрый — загрузки не тормозят" + (disk > 0 ? " (тест: " + disk + " баллов)." : ".") });
+            else if (disk > 0 && disk < 250) a.Add(new Advice { Level = 1, Part = "Системный диск " + h.DiskKind, Text = "Диск медленный для игр (тест: " + StarsText(disk) + ") — задумайтесь о NVMe SSD для игр." });
+            else if (h.DiskKind != "") a.Add(new Advice { Level = 0, Part = "Системный диск " + h.DiskKind, Text = "Быстрый — загрузки не тормозят" + (disk > 0 ? " (тест: " + StarsText(disk) + ")." : ".") });
             // охлаждение
             var hot = new[] { r.Cpu, r.Gpu }.Where(s => s != null && (s.Overheat || s.Drop >= 0.07 || s.Stopped)).ToList();
             if (hot.Count > 0)
@@ -172,8 +182,8 @@ namespace GameBoost
           <StackPanel>
             <DockPanel>
               <StackPanel DockPanel.Dock='Left' Margin='0,0,24,0'>
-                <TextBlock x:Name='Total' FontFamily='{StaticResource Display}' FontSize='44' FontWeight='Bold' Foreground='{StaticResource Accent}'/>
-                <TextBlock Text='баллов Gula Fast' Foreground='{StaticResource Muted}' FontSize='12'/>
+                <ContentControl x:Name='Total'/>
+                <TextBlock x:Name='TotalNum' Foreground='{StaticResource Muted}' FontSize='12' Margin='2,2,0,0'/>
               </StackPanel>
               <StackPanel VerticalAlignment='Center'>
                 <TextBlock x:Name='TotalLabel' FontSize='18' FontWeight='SemiBold'/>
@@ -297,8 +307,8 @@ namespace GameBoost
                     try { File.WriteAllText(LastFile, Json.Serialize(r)); } catch { }
                     ShowResult(r, false);
                     int t = PcScore.Total(r);
-                    toast("", cancel ? "Тест остановлен — показан результат пройденных частей" : "Тест ПК готов: " + (t > 0 ? t + " баллов" : "есть результаты"), false);
-                    log("✔ Тест ПК: " + (t > 0 ? t + " баллов" : "без итога"));
+                    toast("", cancel ? "Тест остановлен — показан результат пройденных частей" : "Тест ПК готов: " + (t > 0 ? PcScore.StarsText(t) : "есть результаты"), false);
+                    log("✔ Тест ПК: " + (t > 0 ? PcScore.StarsText(t) : "без итога"));
                     var sv = F<ScrollViewer>("Scroll"); var top = Results.TranslatePoint(new Point(0, 0), (UIElement)sv.Content);
                     sv.ScrollToVerticalOffset(top.Y - 10);
                 }));
@@ -453,7 +463,8 @@ namespace GameBoost
             Results.Visibility = Visibility.Visible;
             var h = Hardware.Get();
             int total = PcScore.Total(r);
-            F<TextBlock>("Total").Text = total > 0 ? total.ToString() : "—";
+            F<ContentControl>("Total").Content = total > 0 ? StarRow(PcScore.Stars(total), 34) : (object)new TextBlock { Text = "—", FontSize = 34 };
+            F<TextBlock>("TotalNum").Text = total > 0 ? PcScore.StarsText(total) : "";
             F<TextBlock>("TotalLabel").Text = total > 0 ? PcScore.Label(total) : "Недостаточно данных для оценки";
             F<TextBlock>("TotalHw").Text = (old ? "Последний тест: " + new DateTime(r.When).ToString("dd.MM.yyyy HH:mm") + " · " : "") + r.Hw;
             F<TextBlock>("ScaleNote").Text = PcScore.Scale + (r.Skipped.Count > 0 ? "\nНе выполнено: " + string.Join("; ", r.Skipped) : "");
@@ -475,13 +486,34 @@ namespace GameBoost
             foreach (var a in PcScore.Advise(r, h)) AdviceRow(adv, a);
         }
 
+        /// Пять звёзд, заполненных на v (шаг 0,5): серые снизу, золотые сверху с обрезкой по ширине.
+        static FrameworkElement StarRow(double v, double size)
+        {
+            var row = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Left };
+            var gold = new SolidColorBrush(Color.FromRgb(0xFF, 0xC4, 0x57));
+            for (int i = 0; i < 5; i++)
+            {
+                double fill = Math.Max(0, Math.Min(1, v - i));
+                var star = new Grid { Width = size * 0.95, Height = size * 1.15 };
+                star.Children.Add(new TextBlock { Text = "★", FontFamily = new FontFamily("Segoe UI Symbol"), FontSize = size, Foreground = (Brush)R["Surface2"], HorizontalAlignment = HorizontalAlignment.Center });
+                if (fill > 0)
+                {
+                    var top = new TextBlock { Text = "★", FontFamily = new FontFamily("Segoe UI Symbol"), FontSize = size, Foreground = gold, HorizontalAlignment = HorizontalAlignment.Center };
+                    star.Children.Add(new Border { Width = size * 0.95 * fill, HorizontalAlignment = HorizontalAlignment.Left, ClipToBounds = true,
+                        Child = new Grid { Width = size * 0.95, HorizontalAlignment = HorizontalAlignment.Left, Children = { top } } });
+                }
+                row.Children.Add(star);
+            }
+            return row;
+        }
+
         void PartRow(StackPanel host, string name, int pts, string detail)
         {
             if (pts <= 0) return;
             var g = new Grid { Margin = new Thickness(0, 0, 0, 10) };
             g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(150) });
             g.ColumnDefinitions.Add(new ColumnDefinition());
-            g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(70) });
+            g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(110) });
             var n = new StackPanel(); n.Children.Add(new TextBlock { Text = name, FontWeight = FontWeights.SemiBold });
             g.Children.Add(n);
             var right = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
@@ -492,7 +524,7 @@ namespace GameBoost
             right.Children.Add(tg);
             if (detail != null) right.Children.Add(new TextBlock { Text = detail, Foreground = (Brush)R["Muted"], FontSize = 11.5, Margin = new Thickness(0, 4, 0, 0), TextWrapping = TextWrapping.Wrap });
             Grid.SetColumn(right, 1); g.Children.Add(right);
-            var p = new TextBlock { Text = pts.ToString(), FontWeight = FontWeights.Bold, FontSize = 16, HorizontalAlignment = HorizontalAlignment.Right };
+            var p = StarRow(PcScore.Stars(pts), 15); p.HorizontalAlignment = HorizontalAlignment.Right; p.VerticalAlignment = VerticalAlignment.Center; p.ToolTip = PcScore.StarsText(pts);
             Grid.SetColumn(p, 2); g.Children.Add(p);
             host.Children.Add(g);
         }
